@@ -106,7 +106,14 @@ public class DeviceDiscoveryService extends AbstractThingHandlerDiscoveryService
     protected void thingDiscover(Unit unit) {
         List<String> discoveredThings = new ArrayList<>();
         String unitId = unit.getId();
-        String unitName = unit.findManagementPointsByType(ManagementPoint.CLIMATECONTROL.getValue()).getNameValue();
+        var climateControl = unit.findManagementPointsByType(ManagementPoint.CLIMATECONTROL.getValue());
+        if (climateControl == null) {
+            // Units without a climateControl management point (e.g. the Daikin Home Hub EKRHH) must be skipped,
+            // otherwise the NPE aborts the discovery of all remaining units.
+            logger.debug("Skipping unit '{}' without climateControl management point", unitId);
+            return;
+        }
+        String unitName = climateControl.getNameValue();
         unitName = !unitName.isEmpty() ? unitName : unitId;
 
         for (Map.Entry<ManagementPoint, ThingTypeUID> entry : discoveryMap.entrySet()) {
