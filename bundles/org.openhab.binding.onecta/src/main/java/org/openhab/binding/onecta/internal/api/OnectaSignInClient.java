@@ -60,7 +60,7 @@ public class OnectaSignInClient implements OAuthTokenRefreshListener {
 
     @Override
     public void onNewAccessToken(String accessToken) {
-        logger.debug("new access token: {}", accessToken);
+        logger.debug("Received a new access token.");
     }
 
     public String getToken() throws DaikinCommunicationException {
