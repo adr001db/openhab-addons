@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010-2025 Contributors to the openHAB project
+ * Copyright (c) 2010-2026 Contributors to the openHAB project
  *
  * See the NOTICE file(s) distributed with this work for additional
  * information.
@@ -15,8 +15,6 @@ package org.openhab.binding.onecta.internal.oauth2.config.servlet;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 
-import javax.servlet.http.HttpServletRequest;
-
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.binding.onecta.internal.constants.OnectaBridgeConstants;
@@ -26,6 +24,8 @@ import org.openhab.binding.onecta.internal.oauth2.config.exception.NoOngoingAuth
 import org.openhab.binding.onecta.internal.oauth2.config.exception.OngoingAuthorizationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * Servlet gathers and processes required information to perform an authorization with the Onecta service

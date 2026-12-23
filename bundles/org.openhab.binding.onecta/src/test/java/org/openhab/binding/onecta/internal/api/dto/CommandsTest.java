@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010-2025 Contributors to the openHAB project
+ * Copyright (c) 2010-2026 Contributors to the openHAB project
  *
  * See the NOTICE file(s) distributed with this work for additional
  * information.
@@ -20,8 +20,7 @@ import org.openhab.binding.onecta.internal.api.Enums;
 import org.openhab.binding.onecta.internal.api.dto.commands.*;
 import org.openhab.binding.onecta.internal.exception.DaikinCommunicationException;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.gson.Gson;
 
 /**
  * @author Alexander Drent - Initial contribution
@@ -36,25 +35,26 @@ public class CommandsTest {
     }
 
     @Test
-    public void startScanTest() throws DaikinCommunicationException, JsonProcessingException {
-        ObjectMapper mapper = new ObjectMapper();
-        assertEquals("{\"value\":25.5,\"path\":null}", mapper.writeValueAsString(new CommandFloat(25.5f)));
+    public void startScanTest() throws DaikinCommunicationException {
+        // The binding sends commands serialized with Gson (OnectaConnectionClient), which omits null fields
+        Gson mapper = new Gson();
+        assertEquals("{\"value\":25.5}", mapper.toJson(new CommandFloat(25.5f)));
         assertEquals("{\"value\":25.5,\"path\":\"Sample context\"}",
-                mapper.writeValueAsString(new CommandFloat(25.5f, "Sample context")));
+                mapper.toJson(new CommandFloat(25.5f, "Sample context")));
 
-        assertEquals("{\"value\":25,\"path\":null}", mapper.writeValueAsString(new CommandInteger(25)));
+        assertEquals("{\"value\":25}", mapper.toJson(new CommandInteger(25)));
         assertEquals("{\"value\":25,\"path\":\"Sample context\"}",
-                mapper.writeValueAsString(new CommandInteger(25, "Sample context")));
+                mapper.toJson(new CommandInteger(25, "Sample context")));
 
-        assertEquals("{\"value\":\"test\",\"path\":null}", mapper.writeValueAsString(new CommandString("test")));
+        assertEquals("{\"value\":\"test\"}", mapper.toJson(new CommandString("test")));
         assertEquals("{\"value\":\"test\",\"path\":\"Sample context\"}",
-                mapper.writeValueAsString(new CommandString("test", "Sample context")));
+                mapper.toJson(new CommandString("test", "Sample context")));
 
-        assertEquals("{\"value\":\"off\",\"path\":null}", mapper.writeValueAsString(new CommandOnOf(Enums.OnOff.OFF)));
+        assertEquals("{\"value\":\"off\"}", mapper.toJson(new CommandOnOf(Enums.OnOff.OFF)));
         assertEquals("{\"value\":\"on\",\"path\":\"Sample context\"}",
-                mapper.writeValueAsString(new CommandOnOf(Enums.OnOff.ON, "Sample context")));
+                mapper.toJson(new CommandOnOf(Enums.OnOff.ON, "Sample context")));
 
-        assertEquals("{\"value\":false}", mapper.writeValueAsString(new CommandTrueFalse(Enums.OnOff.OFF)));
-        assertEquals("{\"value\":true}", mapper.writeValueAsString(new CommandTrueFalse(Enums.OnOff.ON)));
+        assertEquals("{\"value.enabled\":false}", mapper.toJson(new CommandTrueFalse(Enums.OnOff.OFF)));
+        assertEquals("{\"value.enabled\":true}", mapper.toJson(new CommandTrueFalse(Enums.OnOff.ON)));
     }
 }

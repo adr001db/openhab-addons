@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010-2025 Contributors to the openHAB project
+ * Copyright (c) 2010-2026 Contributors to the openHAB project
  *
  * See the NOTICE file(s) distributed with this work for additional
  * information.
@@ -19,12 +19,9 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-import javax.ws.rs.core.MediaType;
-
 import org.eclipse.jdt.annotation.NonNullByDefault;
-import org.eclipse.jetty.client.HttpContentResponse;
-import org.eclipse.jetty.client.api.Response;
-import org.eclipse.jetty.client.util.StringContentProvider;
+import org.eclipse.jetty.client.ContentResponse;
+import org.eclipse.jetty.client.StringRequestContent;
 import org.eclipse.jetty.http.HttpHeader;
 import org.eclipse.jetty.http.HttpMethod;
 import org.eclipse.jetty.http.HttpStatus;
@@ -41,6 +38,8 @@ import org.slf4j.LoggerFactory;
 
 import com.google.gson.*;
 import com.google.gson.JsonArray;
+
+import jakarta.ws.rs.core.MediaType;
 
 /**
  * @author Alexander Drent - Initial contributionF
@@ -95,18 +94,19 @@ public class OnectaConnectionClient {
         return onectaSignInClient.isOnline();
     }
 
-    private Response doBearerRequestGet(Boolean refreshed) throws DaikinCommunicationException {
-        Response response = null;
+    private ContentResponse doBearerRequestGet(Boolean refreshed) throws DaikinCommunicationException {
+        ContentResponse response = null;
         logger.debug("doBearerRequestGet : Accesstoken refreshed {}", refreshed.toString());
         try {
             String testUrl = getBaseUrl("");
+            String bearer = String.format(HTTPHEADER_BEARER, onectaSignInClient.getToken());
             response = onectaConfiguration.getHttpClient().newRequest(testUrl).method(HttpMethod.GET)
-                    .header(HttpHeader.AUTHORIZATION, String.format(HTTPHEADER_BEARER, onectaSignInClient.getToken()))
-                    .header(HttpHeader.USER_AGENT, USER_AGENT_VALUE)
-                    .header(HTTPHEADER_X_API_KEY, HTTPHEADER_X_API_KEY_VALUE).timeout(REQUEST_TIMEOUT, TimeUnit.SECONDS)
-                    .send();
+                    .headers(headers -> headers.put(HttpHeader.AUTHORIZATION, bearer)
+                            .put(HttpHeader.USER_AGENT, USER_AGENT_VALUE)
+                            .put(HTTPHEADER_X_API_KEY, HTTPHEADER_X_API_KEY_VALUE))
+                    .timeout(REQUEST_TIMEOUT, TimeUnit.SECONDS).send();
 
-            logger.trace("Resonse : {}", ((HttpContentResponse) response).getContentAsString());
+            logger.trace("Resonse : {}", response.getContentAsString());
             logger.debug("Headers : {}", response.getHeaders().toString());
 
             if (response.getStatus() == HttpStatus.UNAUTHORIZED_401 && !refreshed) {
@@ -130,23 +130,24 @@ public class OnectaConnectionClient {
         return response;
     }
 
-    private Response doBearerRequestPatch(String url, Object body) {
+    private ContentResponse doBearerRequestPatch(String url, Object body) {
         return doBearerRequestPatch(url, body, false);
     }
 
-    private Response doBearerRequestPatch(String url, Object body, Boolean refreshed) {
-        Response response = null;
+    private ContentResponse doBearerRequestPatch(String url, Object body, Boolean refreshed) {
+        ContentResponse response = null;
         try {
+            String bearer = String.format(HTTPHEADER_BEARER, onectaSignInClient.getToken());
             response = onectaConfiguration.getHttpClient().newRequest(url).method(HttpMethod.PATCH)
-                    .content(new StringContentProvider(new Gson().toJson(body)), MediaType.APPLICATION_JSON)
-                    .header(HttpHeader.AUTHORIZATION, String.format(HTTPHEADER_BEARER, onectaSignInClient.getToken()))
-                    .header(HttpHeader.USER_AGENT, USER_AGENT_VALUE)
-                    .header(HTTPHEADER_X_API_KEY, HTTPHEADER_X_API_KEY_VALUE).timeout(REQUEST_TIMEOUT, TimeUnit.SECONDS)
-                    .send();
+                    .body(new StringRequestContent(MediaType.APPLICATION_JSON, new Gson().toJson(body)))
+                    .headers(headers -> headers.put(HttpHeader.AUTHORIZATION, bearer)
+                            .put(HttpHeader.USER_AGENT, USER_AGENT_VALUE)
+                            .put(HTTPHEADER_X_API_KEY, HTTPHEADER_X_API_KEY_VALUE))
+                    .timeout(REQUEST_TIMEOUT, TimeUnit.SECONDS).send();
 
             logger.trace("Request : {}", response.getRequest().getURI().toString());
             logger.trace("Body    : {}", new Gson().toJson(body));
-            logger.trace("Resonse : {}", ((HttpContentResponse) response).getContentAsString());
+            logger.trace("Resonse : {}", response.getContentAsString());
             logger.debug("Headers : {}", response.getHeaders().toString());
 
             if (response.getStatus() == HttpStatus.UNAUTHORIZED_401 && !refreshed) {
@@ -171,8 +172,8 @@ public class OnectaConnectionClient {
 
     public void refreshUnitsData() throws DaikinCommunicationException {
 
-        Response response = doBearerRequestGet(false);
-        String responseString = ((HttpContentResponse) response).getContentAsString();
+        ContentResponse response = doBearerRequestGet(false);
+        String responseString = response.getContentAsString();
 
         logger.trace("Response body: {}", responseString);
         if (response.getStatus() == HttpStatus.OK_200) {

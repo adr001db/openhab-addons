@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010-2025 Contributors to the openHAB project
+ * Copyright (c) 2010-2026 Contributors to the openHAB project
  *
  * See the NOTICE file(s) distributed with this work for additional
  * information.
@@ -32,7 +32,6 @@ import org.openhab.binding.onecta.internal.service.DataTransportService;
 import org.openhab.core.config.core.Configuration;
 import org.openhab.core.library.types.DecimalType;
 import org.openhab.core.library.types.OnOffType;
-import org.openhab.core.library.types.OpenClosedType;
 import org.openhab.core.library.types.StringType;
 import org.openhab.core.thing.ChannelUID;
 import org.openhab.core.thing.Thing;
@@ -78,7 +77,7 @@ public class OnectaGatewayHandlerTest {
         handler = new OnectaGatewayHandler(thingMock, onectaConfigurationMock);
         handler.setCallback(callbackMock);
 
-        handler.handleCommand(channelUIDMock, OpenClosedType.OPEN);
+        handler.handleCommand(channelUIDMock, OnOffType.ON);
         // add Mock dataTransServiceMock to handler
         Field privateDataTransServiceField = OnectaGatewayHandler.class.getDeclaredField("dataTransService");
         privateDataTransServiceField.setAccessible(true);
