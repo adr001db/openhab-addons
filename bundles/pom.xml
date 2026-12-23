@@ -363,6 +363,7 @@
     <module>org.openhab.binding.ondilo</module>
     <module>org.openhab.binding.onebusaway</module>
     <module>org.openhab.binding.onewiregpio</module>
+    <module>org.openhab.binding.onecta</module>
     <module>org.openhab.binding.onewire</module>
     <module>org.openhab.binding.onkyo</module>
     <module>org.openhab.binding.opengarage</module>
