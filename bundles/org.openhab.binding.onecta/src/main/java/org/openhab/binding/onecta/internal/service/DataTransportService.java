@@ -148,7 +148,8 @@ public class DataTransportService {
             case "SWING_SWING" -> Enums.FanMovement.VERTICAL_AND_HORIZONTAL;
             case "STOPPED_WINDNICE", "NOTAVAILABLE_WINDNICE" -> Enums.FanMovement.VERTICAL_EXTRA;
             case "SWING_WINDNICE" -> Enums.FanMovement.VERTICAL_AND_HORIZONTAL_EXTRA;
-            default -> throw new IllegalArgumentException("Invalid fan direction: ");
+            // e.g. heat pumps, which have no fan control
+            default -> null;
         };
     }
 

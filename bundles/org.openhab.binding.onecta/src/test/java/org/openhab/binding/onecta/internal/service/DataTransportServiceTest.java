@@ -375,4 +375,17 @@ public class DataTransportServiceTest {
         assertEquals((float) 24.0, dataTransportService.getIndoorTemperature());
         assertEquals("Kantoor Jeanette", dataTransportService.getUnitName());
     }
+
+    @Test
+    public void climateControlWithoutFanControlTest() {
+        final String unitId = "c9cd8376-a32d-423b-acff-a1b2c3d4e5f6";
+        dataTransportService = new DataTransportService(unitId, Enums.ManagementPoint.CLIMATECONTROL,
+                onectaConnectionClientMock);
+        when(onectaConnectionClientMock.getUnit(unitId)).thenReturn(onectaData.findById(unitId));
+        dataTransportService.refreshUnit();
+
+        assertEquals(Enums.FanMovementHor.NOTAVAILABLE, dataTransportService.getCurrentFanDirectionHor());
+        assertEquals(Enums.FanMovementVer.NOTAVAILABLE, dataTransportService.getCurrentFanDirectionVer());
+        assertNull(dataTransportService.getCurrentFanDirection());
+    }
 }
