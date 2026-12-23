@@ -16,7 +16,6 @@ import static java.util.concurrent.TimeUnit.*;
 import static org.openhab.binding.pihole.internal.PiHoleBindingConstants.Channels.*;
 import static org.openhab.binding.pihole.internal.PiHoleBindingConstants.Channels.DisableEnable.ENABLE;
 import static org.openhab.core.library.unit.Units.PERCENT;
-import static org.openhab.core.thing.ThingStatus.OFFLINE;
 import static org.openhab.core.thing.ThingStatus.ONLINE;
 import static org.openhab.core.thing.ThingStatus.UNKNOWN;
 import static org.openhab.core.thing.ThingStatusDetail.*;
@@ -24,6 +23,7 @@ import static org.openhab.core.thing.ThingStatusDetail.*;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.Optional;
@@ -91,7 +91,7 @@ public class PiHoleHandler extends BaseThingHandler {
         var config = getConfigAs(PiHoleConfiguration.class);
 
         if (config.refreshIntervalSeconds <= 0) {
-            updateStatus(OFFLINE, CONFIGURATION_ERROR, "@text/handler.init.wrongInterval");
+            updateStatus(CONFIGURATION_ERROR, "@text/handler.init.wrongInterval");
             return;
         }
 
@@ -99,17 +99,21 @@ public class PiHoleHandler extends BaseThingHandler {
         try {
             hostname = new URI(config.hostname);
         } catch (URISyntaxException e) {
-            updateStatus(OFFLINE, CONFIGURATION_ERROR,
-                    "@text/handler.init.invalidHostname[\"" + config.hostname + "\"]");
+            updateStatus(CONFIGURATION_ERROR, "@text/handler.init.invalidHostname [\"" + config.hostname + "\"]");
+            return;
+        }
+        if (hostname.getScheme() == null || hostname.getHost() == null) {
+            updateStatus(CONFIGURATION_ERROR, "@text/handler.init.noUrl [\"" + config.hostname + "\"]");
             return;
         }
         if (config.token.isEmpty()) {
-            updateStatus(OFFLINE, CONFIGURATION_ERROR, "@text/handler.init.noToken");
+            updateStatus(CONFIGURATION_ERROR, "@text/handler.init.noToken");
             return;
         }
 
         adminService = PiHoleConfiguration.API_V6.equals(config.serverVersion)
-                ? new JettyAdminServiceV6(config.token, hostname, httpClient, gson)
+                ? new JettyAdminServiceV6(config.token, hostname, httpClient, gson,
+                        Duration.ofSeconds(config.noSessionRecheckSeconds))
                 : new JettyAdminService(config.token, hostname, httpClient, gson);
 
         scheduledFuture = scheduler.scheduleWithFixedDelay(this::update, 0, config.refreshIntervalSeconds, SECONDS);
@@ -131,9 +135,12 @@ public class PiHoleHandler extends BaseThingHandler {
                 local.summary().ifPresent(statistics -> dnsStatistics = statistics);
                 refresh();
                 updateStatus(ONLINE);
+            } catch (PiHoleException e) {
+                logger.debug("Error occurred when refreshing DnsStatistics from Pi-hole", e);
+                updateStatus(COMMUNICATION_ERROR, e.statusDescription());
             } catch (Exception e) {
                 logger.debug("Error occurred when refreshing DnsStatistics from Pi-hole", e);
-                updateStatus(OFFLINE, COMMUNICATION_ERROR, e.getLocalizedMessage());
+                updateStatus(COMMUNICATION_ERROR, e.getLocalizedMessage());
             }
         }
     }
@@ -158,7 +165,7 @@ public class PiHoleHandler extends BaseThingHandler {
                     }
                 } catch (PiHoleException ex) {
                     logger.debug("Cannot invoke {} on channel {}", value, channelUID, ex);
-                    updateStatus(OFFLINE, COMMUNICATION_ERROR, ex.getLocalizedMessage());
+                    updateStatus(COMMUNICATION_ERROR, ex.statusDescription());
                 }
             }
         }

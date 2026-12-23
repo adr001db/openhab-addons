@@ -1,13 +1,11 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+<?xml version="1.0" encoding="UTF-8" standalone="no"?><project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
 
   <modelVersion>4.0.0</modelVersion>
 
   <parent>
     <groupId>org.openhab.addons.bundles</groupId>
     <artifactId>org.openhab.addons.reactor.bundles</artifactId>
-    <version>5.3.0-SNAPSHOT</version>
+    <version>5.3.0</version>
   </parent>
 
   <artifactId>org.openhab.binding.homeassistant</artifactId>
@@ -92,12 +90,12 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
-        <version>3.5.6</version>
+        <version>3.7.0</version>
         <configuration>
           <additionalClasspathElements>
             <additionalClasspathElement>${project.build.directory}/unsigned</additionalClasspathElement>
           </additionalClasspathElements>
-          <argLine>-noverify</argLine>
+          <argLine>-noverify -javaagent:"${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar" -Xshare:off</argLine>
         </configuration>
       </plugin>
       <plugin>
@@ -129,6 +127,7 @@
           <packages>
             <package>awesomeversion==25.8.0</package>
             <package>Jinja2==3.1.6</package>
+            <package>python-dateutil~=2.1</package>
             <package>python-slugify==8.0.4</package>
           </packages>
         </configuration>
@@ -154,7 +153,7 @@
       <plugin>
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>exec-maven-plugin</artifactId>
-        <version>3.6.3</version>
+        <version>3.8.0</version>
         <executions>
           <execution>
             <id>compile-python</id>
@@ -172,6 +171,55 @@
             </configuration>
           </execution>
         </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-antrun-plugin</artifactId>
+        <version>3.2.0</version>
+        <executions>
+          <execution>
+            <!-- VirtualFileSystem fails on listed but missing files, so drop pip (excluded from the jar below) -->
+            <id>remove-pip-from-filelist</id>
+            <goals>
+              <goal>run</goal>
+            </goals>
+            <phase>process-resources</phase>
+            <configuration>
+              <target>
+                <property name="vfs" value="${project.build.directory}/classes/org.graalvm.python.vfs"/>
+                <copy file="${vfs}/fileslist.txt" overwrite="true" tofile="${vfs}/fileslist.txt.tmp">
+                  <filterchain>
+                    <linecontains negate="true">
+                      <contains value="/site-packages/pip/"/>
+                    </linecontains>
+                    <linecontains negate="true">
+                      <contains value="/site-packages/pip-"/>
+                    </linecontains>
+                    <linecontains negate="true">
+                      <contains value="/bin/pip"/>
+                    </linecontains>
+                    <linecontains negate="true">
+                      <contains value="/Scripts/pip"/>
+                    </linecontains>
+                  </filterchain>
+                </copy>
+                <move file="${vfs}/fileslist.txt.tmp" overwrite="true" tofile="${vfs}/fileslist.txt"/>
+              </target>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <configuration>
+          <!-- pip is only needed by graalpy-maven-plugin to install the packages at build time -->
+          <excludes>
+            <exclude>org.graalvm.python.vfs/venv/**/site-packages/pip/**</exclude>
+            <exclude>org.graalvm.python.vfs/venv/**/site-packages/pip-*.dist-info/**</exclude>
+            <exclude>org.graalvm.python.vfs/venv/*/pip*</exclude>
+          </excludes>
+        </configuration>
       </plugin>
       <plugin>
         <groupId>org.apache.karaf.tooling</groupId>

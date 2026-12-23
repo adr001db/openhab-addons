@@ -23,7 +23,6 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -111,17 +110,21 @@ public class NikoHomeControlMeterHandler extends NikoHomeControlBaseHandler impl
         NikoHomeControlMeterConfig config = getConfig().as(NikoHomeControlMeterConfig.class);
         deviceId = config.meterId;
 
-        NikoHomeControlBridgeHandler bridgeHandler = getBridgeHandler();
+        Bridge bridge = getBridge();
+        if (bridge == null) {
+            logger.debug("Bridge unavailable while initializing Thing: {}", thing.getUID());
+            return;
+        }
+        NikoHomeControlBridgeHandler bridgeHandler = (NikoHomeControlBridgeHandler) bridge.getHandler();
         if (bridgeHandler == null) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR,
+            updateStatus(ThingStatusDetail.CONFIGURATION_ERROR,
                     "@text/offline.configuration-error.invalid-bridge-handler");
             return;
         }
 
         updateStatus(ThingStatus.UNKNOWN);
 
-        Bridge bridge = getBridge();
-        if ((bridge != null) && ThingStatus.ONLINE.equals(bridge.getStatus())) {
+        if (ThingStatus.ONLINE.equals(bridge.getStatus())) {
             // We need to do this in a separate thread because we may have to wait for the
             // communication to become active
             commStartThread = scheduler.submit(this::startCommunication);
@@ -137,15 +140,13 @@ public class NikoHomeControlMeterHandler extends NikoHomeControlBaseHandler impl
         }
 
         if (!nhcComm.communicationActive()) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR,
-                    "@text/offline.communication-error");
+            updateStatus(ThingStatusDetail.COMMUNICATION_ERROR, "@text/offline.communication-error");
             return;
         }
 
         NhcMeter nhcMeter = nhcComm.getMeters().get(deviceId);
         if (nhcMeter == null) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR,
-                    "@text/offline.configuration-error.deviceId");
+            updateStatus(ThingStatusDetail.CONFIGURATION_ERROR, "@text/offline.configuration-error.deviceId");
             return;
         }
 
@@ -153,8 +154,7 @@ public class NikoHomeControlMeterHandler extends NikoHomeControlBaseHandler impl
         if (!(MeterType.ENERGY_HOME.equals(meterType) || MeterType.ENERGY_LIVE.equals(meterType)
                 || MeterType.ENERGY.equals(meterType) || MeterType.GAS.equals(meterType)
                 || MeterType.WATER.equals(meterType))) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR,
-                    "@text/offline.configuration-error.meterType");
+            updateStatus(ThingStatusDetail.CONFIGURATION_ERROR, "@text/offline.configuration-error.meterType");
             return;
         }
 
@@ -174,8 +174,7 @@ public class NikoHomeControlMeterHandler extends NikoHomeControlBaseHandler impl
         try {
             LocalDateTime.parse(startDate);
         } catch (DateTimeParseException e) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR,
-                    "@text/offline.configuration-error.meterStartDate");
+            updateStatus(ThingStatusDetail.CONFIGURATION_ERROR, "@text/offline.configuration-error.meterStartDate");
             return;
         }
 
@@ -231,21 +230,15 @@ public class NikoHomeControlMeterHandler extends NikoHomeControlBaseHandler impl
     }
 
     private void updateProperties(NhcMeter nhcMeter) {
-        Map<String, String> properties = new HashMap<>();
-
         if (nhcMeter instanceof NhcMeter1 meter) {
-            properties.put("type", meter.getMeterType());
+            updateProperty("type", meter.getMeterType());
             LocalDateTime referenceDate = meter.getReferenceDate();
-            if (referenceDate != null) {
-                properties.put("startdateUTC", referenceDate.format(DATE_TIME_FORMAT));
-            }
+            updateProperty("startdateUTC", referenceDate != null ? referenceDate.format(DATE_TIME_FORMAT) : null);
         } else if (nhcMeter instanceof NhcMeter2 meter) {
-            properties.put(PROPERTY_DEVICE_TYPE, meter.getDeviceType());
-            properties.put(PROPERTY_DEVICE_TECHNOLOGY, meter.getDeviceTechnology());
-            properties.put(PROPERTY_DEVICE_MODEL, meter.getDeviceModel());
+            updateProperty(PROPERTY_DEVICE_TYPE, meter.getDeviceType());
+            updateProperty(PROPERTY_DEVICE_TECHNOLOGY, meter.getDeviceTechnology());
+            updateProperty(PROPERTY_DEVICE_MODEL, meter.getDeviceModel());
         }
-
-        thing.setProperties(properties);
     }
 
     @Override

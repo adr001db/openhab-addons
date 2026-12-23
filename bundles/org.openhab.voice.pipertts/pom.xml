@@ -1,13 +1,11 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+<?xml version="1.0" encoding="UTF-8" standalone="no"?><project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
 
   <modelVersion>4.0.0</modelVersion>
 
   <parent>
     <groupId>org.openhab.addons.bundles</groupId>
     <artifactId>org.openhab.addons.reactor.bundles</artifactId>
-    <version>5.3.0-SNAPSHOT</version>
+    <version>5.3.0</version>
   </parent>
 
   <artifactId>org.openhab.voice.pipertts</artifactId>
@@ -18,7 +16,7 @@
     <dependency>
       <groupId>io.github.jvoice-project</groupId>
       <artifactId>piper-jni</artifactId>
-      <version>1.4.1</version>
+      <version>1.8.0.1</version>
     </dependency>
   </dependencies>
 
@@ -31,7 +29,7 @@
           <execution>
             <id>embed-dependencies</id>
             <configuration>
-              <excludes>**/win-*/**,**/debian-*/**,**/macos-*/**</excludes>
+              <excludes>**/native/**,**/espeak-ng-data.zip</excludes>
             </configuration>
           </execution>
         </executions>
@@ -41,9 +39,7 @@
         <artifactId>maven-jar-plugin</artifactId>
         <configuration>
           <excludes>
-            <exclude>**/win-*/**</exclude>
-            <exclude>**/debian-*/**</exclude>
-            <exclude>**/macos-*/**</exclude>
+            <exclude>**/native/**</exclude>
             <exclude>**/espeak-ng-data.zip</exclude>
             <exclude>**/libtashkeel_model.ort</exclude>
           </excludes>

@@ -14,28 +14,30 @@ package org.openhab.binding.unifi.internal.protect.media;
 
 import java.io.IOException;
 
-import javax.servlet.Servlet;
-import javax.servlet.http.HttpServlet;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.binding.unifi.internal.protect.UnifiProtectBindingConstants;
 import org.openhab.binding.unifi.internal.protect.handler.UnifiProtectCameraHandler;
+import org.openhab.core.io.rest.auth.AuthFilter;
 import org.openhab.core.thing.ThingUID;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
-import org.osgi.service.http.whiteboard.propertytypes.HttpWhiteboardServletName;
-import org.osgi.service.http.whiteboard.propertytypes.HttpWhiteboardServletPattern;
+import org.osgi.service.servlet.whiteboard.propertytypes.HttpWhiteboardServletName;
+import org.osgi.service.servlet.whiteboard.propertytypes.HttpWhiteboardServletPattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import jakarta.servlet.Servlet;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * ImageStreamServlet provides a simple image proxy for the camera snapshot image.
  *
  * @author Dan Cunningham - Initial contribution
+ * @author Leo Siepel - Protect snapshots
  */
 @NonNullByDefault
 @Component(immediate = true, service = Servlet.class)
@@ -52,15 +54,20 @@ public class ImageServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
     private final Logger logger = LoggerFactory.getLogger(ImageServlet.class);
     private final UnifiMediaService mediaService;
+    private final AuthFilter authFilter;
 
     @Activate
-    public ImageServlet(@Reference UnifiMediaService mediaService) {
+    public ImageServlet(@Reference UnifiMediaService mediaService, @Reference AuthFilter authFilter) {
         this.mediaService = mediaService;
+        this.authFilter = authFilter;
     }
 
     @Override
     protected void doGet(@Nullable HttpServletRequest req, @Nullable HttpServletResponse resp) throws IOException {
         if (req == null || resp == null) {
+            return;
+        }
+        if (!MediaRequestAuthorization.authorize(authFilter, req, resp)) {
             return;
         }
         String pathInfo = req.getPathInfo();

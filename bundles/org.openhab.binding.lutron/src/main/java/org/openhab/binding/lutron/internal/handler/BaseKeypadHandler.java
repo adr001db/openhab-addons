@@ -15,30 +15,33 @@ package org.openhab.binding.lutron.internal.handler;
 import static org.openhab.binding.lutron.internal.LutronBindingConstants.BINDING_ID;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
 import java.util.concurrent.TimeUnit;
 
+import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.binding.lutron.internal.KeypadComponent;
+import org.openhab.binding.lutron.internal.discovery.project.ComponentType;
+import org.openhab.binding.lutron.internal.keypad.ButtonEvent;
+import org.openhab.binding.lutron.internal.keypad.KeypadChannels;
+import org.openhab.binding.lutron.internal.keypad.KeypadChannels.ChannelSpec;
 import org.openhab.binding.lutron.internal.keypadconfig.KeypadConfig;
 import org.openhab.binding.lutron.internal.protocol.DeviceCommand;
 import org.openhab.binding.lutron.internal.protocol.lip.LutronCommandType;
 import org.openhab.binding.lutron.internal.protocol.lip.TargetType;
 import org.openhab.core.library.types.OnOffType;
-import org.openhab.core.library.types.OpenClosedType;
 import org.openhab.core.thing.Bridge;
 import org.openhab.core.thing.Channel;
 import org.openhab.core.thing.ChannelUID;
 import org.openhab.core.thing.Thing;
 import org.openhab.core.thing.ThingStatus;
 import org.openhab.core.thing.ThingStatusDetail;
-import org.openhab.core.thing.binding.builder.ChannelBuilder;
 import org.openhab.core.thing.binding.builder.ThingBuilder;
 import org.openhab.core.thing.type.ChannelTypeUID;
 import org.openhab.core.types.Command;
 import org.openhab.core.types.RefreshType;
+import org.openhab.core.types.State;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -46,6 +49,7 @@ import org.slf4j.LoggerFactory;
  * Abstract class providing common definitions and methods for derived keypad classes
  *
  * @author Bob Adair - Initial contribution, based partly on Allan Tong's KeypadHandler class
+ * @author Christopher Smith - Share keypad channels and button events
  */
 public abstract class BaseKeypadHandler extends LutronHandler {
     private final Logger logger = LoggerFactory.getLogger(BaseKeypadHandler.class);
@@ -54,25 +58,57 @@ public abstract class BaseKeypadHandler extends LutronHandler {
     protected List<KeypadComponent> ledList = new ArrayList<>();
     protected List<KeypadComponent> cciList = new ArrayList<>();
 
-    Map<Integer, Integer> leapButtonMap;
-    Map<Integer, Integer> leapButtonInverseMap;
+    // Set by PicoKeypadHandler; read by the bridge's reader thread
+    volatile Map<Integer, Integer> leapButtonMap;
+    volatile Map<Integer, Integer> leapButtonInverseMap;
 
     protected int integrationId;
     protected String model;
     protected Boolean autoRelease;
     protected Boolean advancedChannels = false;
-
-    protected Map<Integer, String> componentChannelMap = new HashMap<>(50);
+    protected boolean useTriggerChannels = true;
+    protected String triggerChannelTypeId = "buttonTrigger";
 
     protected abstract void configureComponents(String model);
 
     private final Object asyncInitLock = new Object();
 
     protected KeypadConfig kp;
+
+    // Reconfigured by configureChannels() once the components are known. Events that arrive meanwhile see either the
+    // old or the new channel mapping, never none.
+    private final KeypadChannels channels = new KeypadChannels(new ChannelsHost(), Map.of(), true);
     protected TargetType commandTargetType = TargetType.KEYPAD; // For LEAP bridge
 
     public BaseKeypadHandler(Thing thing) {
         super(thing);
+    }
+
+    private class ChannelsHost implements KeypadChannels.Host {
+        @Override
+        public Thing getThing() {
+            return BaseKeypadHandler.this.getThing();
+        }
+
+        @Override
+        public ThingBuilder editThing() {
+            return BaseKeypadHandler.this.editThing();
+        }
+
+        @Override
+        public void updateThing(Thing thing) {
+            BaseKeypadHandler.this.updateThing(thing);
+        }
+
+        @Override
+        public void triggerChannel(ChannelUID channelUID, String event) {
+            BaseKeypadHandler.this.triggerChannel(channelUID, event);
+        }
+
+        @Override
+        public void updateState(ChannelUID channelUID, State state) {
+            BaseKeypadHandler.this.updateState(channelUID, state);
+        }
     }
 
     /**
@@ -109,71 +145,41 @@ public abstract class BaseKeypadHandler extends LutronHandler {
     }
 
     protected void configureChannels() {
-        Channel channel;
-        ChannelTypeUID channelTypeUID;
-        ChannelUID channelUID;
-
         logger.debug("Configuring channels for keypad {}", integrationId);
 
-        List<Channel> channelList = new ArrayList<>();
-        List<Channel> existingChannels = getThing().getChannels();
-
-        if (!existingChannels.isEmpty()) {
-            // Clear existing channels
-            logger.debug("Clearing existing channels for keypad {}", integrationId);
-            ThingBuilder thingBuilder = editThing();
-            thingBuilder.withChannels(channelList);
-            updateThing(thingBuilder.build());
+        Map<ComponentType, ChannelSpec> specs = new EnumMap<>(ComponentType.class);
+        if (useTriggerChannels) {
+            specs.put(ComponentType.BUTTON, ChannelSpec.trigger(new ChannelTypeUID(BINDING_ID, triggerChannelTypeId)));
+        } else {
+            // Virtual keypad buttons are bidirectional and stay Switch state channels.
+            specs.put(ComponentType.BUTTON, ChannelSpec
+                    .state(new ChannelTypeUID(BINDING_ID, advancedChannels ? "buttonAdvanced" : "button"), "Switch"));
         }
+        specs.put(ComponentType.LED, ChannelSpec.state(
+                new ChannelTypeUID(BINDING_ID, advancedChannels ? "ledIndicatorAdvanced" : "ledIndicator"), "Switch"));
+        // CCIs for VCRX or eventually HomeWorks CCI
+        specs.put(ComponentType.CCI, ChannelSpec.state(new ChannelTypeUID(BINDING_ID, "cciState"), "Contact"));
 
-        ThingBuilder thingBuilder = editThing();
-
-        // add channels for buttons
-        for (KeypadComponent component : buttonList) {
-            channelTypeUID = new ChannelTypeUID(BINDING_ID, advancedChannels ? "buttonAdvanced" : "button");
-            channelUID = new ChannelUID(getThing().getUID(), component.channel());
-            channel = ChannelBuilder.create(channelUID, "Switch").withType(channelTypeUID)
-                    .withLabel(component.description()).build();
-            channelList.add(channel);
-        }
-
-        // add channels for LEDs
-        for (KeypadComponent component : ledList) {
-            channelTypeUID = new ChannelTypeUID(BINDING_ID, advancedChannels ? "ledIndicatorAdvanced" : "ledIndicator");
-            channelUID = new ChannelUID(getThing().getUID(), component.channel());
-            channel = ChannelBuilder.create(channelUID, "Switch").withType(channelTypeUID)
-                    .withLabel(component.description()).build();
-            channelList.add(channel);
-        }
-
-        // add channels for CCIs (for VCRX or eventually HomeWorks CCI)
-        for (KeypadComponent component : cciList) {
-            channelTypeUID = new ChannelTypeUID(BINDING_ID, "cciState");
-            channelUID = new ChannelUID(getThing().getUID(), component.channel());
-            channel = ChannelBuilder.create(channelUID, "Contact").withType(channelTypeUID)
-                    .withLabel(component.description()).build();
-            channelList.add(channel);
-        }
-
-        thingBuilder.withChannels(channelList);
-        updateThing(thingBuilder.build());
+        // A hold-programmed button reports a hold instead of a release, so a release follows the long press event
+        // to keep trigger profiles from getting stuck in the pressed state. Systems that also report a hold release
+        // fire a harmless duplicate release.
+        List<KeypadComponent> components = new ArrayList<>(buttonList);
+        components.addAll(ledList);
+        components.addAll(cciList);
+        channels.configure(specs, components, List.of());
         logger.debug("Done configuring channels for keypad {}", integrationId);
     }
 
     protected ChannelUID channelFromComponent(int component) {
-        String channel = null;
-
-        // Get channel string from Lutron component ID using HashBiMap
-        channel = componentChannelMap.get(component);
-        if (channel == null) {
+        ChannelUID channelUID = channels.channelFor(component);
+        if (channelUID == null) {
             logger.debug("Unknown component {}", component);
         }
-        return channel == null ? null : new ChannelUID(getThing().getUID(), channel);
+        return channelUID;
     }
 
     protected Integer componentFromChannel(ChannelUID channelUID) {
-        return componentChannelMap.entrySet().stream().filter(e -> e.getValue().equals(channelUID.getId()))
-                .map(Entry::getKey).findAny().orElse(null);
+        return channels.componentFor(channelUID);
     }
 
     @Override
@@ -185,7 +191,7 @@ public abstract class BaseKeypadHandler extends LutronHandler {
     public void initialize() {
         Number id = (Number) getThing().getConfiguration().get("integrationId");
         if (id == null) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR, "No integrationId");
+            updateStatus(ThingStatusDetail.CONFIGURATION_ERROR, "No integrationId");
             return;
         }
         integrationId = id.intValue();
@@ -202,8 +208,10 @@ public abstract class BaseKeypadHandler extends LutronHandler {
             }
         }
 
-        Boolean arParam = (Boolean) getThing().getConfiguration().get("autorelease");
-        autoRelease = arParam == null ? true : arParam;
+        if (!useTriggerChannels) {
+            Boolean arParam = (Boolean) getThing().getConfiguration().get("autorelease");
+            autoRelease = arParam == null ? true : arParam;
+        }
 
         // schedule a thread to finish initialization asynchronously since it can take several seconds
         scheduler.schedule(this::asyncInitialize, 0, TimeUnit.SECONDS);
@@ -216,20 +224,8 @@ public abstract class BaseKeypadHandler extends LutronHandler {
             buttonList.clear(); // in case we are re-initializing
             ledList.clear();
             cciList.clear();
-            componentChannelMap.clear();
 
             configureComponents(model);
-
-            // load the channel-id map
-            for (KeypadComponent component : buttonList) {
-                componentChannelMap.put(component.id(), component.channel());
-            }
-            for (KeypadComponent component : ledList) {
-                componentChannelMap.put(component.id(), component.channel());
-            }
-            for (KeypadComponent component : cciList) {
-                componentChannelMap.put(component.id(), component.channel());
-            }
 
             configureChannels();
 
@@ -245,14 +241,14 @@ public abstract class BaseKeypadHandler extends LutronHandler {
             logger.debug("Initializing device state for Keypad {}", integrationId);
             Bridge bridge = getBridge();
             if (bridge == null) {
-                updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR, "No bridge configured");
+                logger.debug("Bridge unavailable for Thing: {}", thing.getUID());
             } else if (bridge.getStatus() == ThingStatus.ONLINE) {
                 if (ledList.isEmpty()) {
                     // Device with no LEDs has nothing to query. Assume it is online if bridge is online.
                     updateStatus(ThingStatus.ONLINE);
                 } else {
                     // Query LED states. Method handleUpdate() will set thing status to online when response arrives.
-                    updateStatus(ThingStatus.UNKNOWN, ThingStatusDetail.NONE, "Awaiting initial response");
+                    updateStatus(ThingStatus.UNKNOWN, "Awaiting initial response");
                     // To reduce query volume, query only 1st LED and LEDs with linked channels.
                     for (KeypadComponent component : ledList) {
                         if (component.id() == ledList.get(0).id() || isLinked(channelFromComponent(component.id()))) {
@@ -261,7 +257,7 @@ public abstract class BaseKeypadHandler extends LutronHandler {
                     }
                 }
             } else {
-                updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.BRIDGE_OFFLINE);
+                updateStatus(ThingStatusDetail.BRIDGE_OFFLINE);
             }
         }
     }
@@ -299,9 +295,11 @@ public abstract class BaseKeypadHandler extends LutronHandler {
             return;
         }
 
-        // For buttons, handle OnOffType commands
+        // For buttons, handle OnOffType commands. Trigger channels (physical keypads) do not accept commands.
         if (isButton(componentID)) {
-            if (command instanceof OnOffType) {
+            if (useTriggerChannels) {
+                logger.debug("Commands not supported on trigger channel {} device {}", channelUID, getThing().getUID());
+            } else if (command instanceof OnOffType) {
                 // Annotate commands with LEAP button number for LEAP bridge
                 Integer leapComponent = (this.leapButtonMap == null) ? null : leapButtonMap.get(componentID);
                 if (command == OnOffType.ON) {
@@ -342,11 +340,26 @@ public abstract class BaseKeypadHandler extends LutronHandler {
             queryDevice(commandTargetType, id, DeviceCommand.ACTION_LED_STATE);
         }
         // Button and CCI state can't be queried, only monitored for updates.
-        // Init button state to OFF on channel init.
-        if (isButton(id)) {
+        // Init button state to OFF on channel init. Trigger channels (physical keypads) have no state.
+        if (isButton(id) && !useTriggerChannels) {
             updateState(channelUID, OnOffType.OFF);
         }
         // Leave CCI channel state undefined on channel init.
+    }
+
+    private static @Nullable ButtonEvent buttonEvent(String action) {
+        if (DeviceCommand.ACTION_PRESS.toString().equals(action)) {
+            return ButtonEvent.PRESS;
+        } else if (DeviceCommand.ACTION_RELEASE.toString().equals(action)) {
+            return ButtonEvent.RELEASE;
+        } else if (DeviceCommand.ACTION_HOLD.toString().equals(action)) {
+            return ButtonEvent.HOLD;
+        } else if (DeviceCommand.ACTION_DBLTAP.toString().equals(action)) {
+            return ButtonEvent.DOUBLE_TAP;
+        } else if (DeviceCommand.ACTION_HOLDRELEASE.toString().equals(action)) {
+            return ButtonEvent.HOLD_RELEASE;
+        }
+        return null;
     }
 
     @Override
@@ -363,8 +376,14 @@ public abstract class BaseKeypadHandler extends LutronHandler {
             }
 
             // LEAP buttons need to be translated back from their index to component id
-            if (leapButtonInverseMap != null) {
-                component = leapButtonInverseMap.get(component);
+            Map<Integer, Integer> inverseMap = leapButtonInverseMap;
+            if (inverseMap != null) {
+                Integer mapped = inverseMap.get(component);
+                if (mapped == null) {
+                    logger.debug("Ignoring unknown LEAP button index {} from keypad {}", component, integrationId);
+                    return;
+                }
+                component = mapped;
             }
 
             ChannelUID channelUID = channelFromComponent(component);
@@ -379,24 +398,11 @@ public abstract class BaseKeypadHandler extends LutronHandler {
                     } else if (DeviceCommand.LED_OFF.toString().equals(parameters[2])) {
                         updateState(channelUID, OnOffType.OFF);
                     }
-                } else if (DeviceCommand.ACTION_PRESS.toString().equals(parameters[1])) {
-                    if (isButton(component)) {
-                        updateState(channelUID, OnOffType.ON);
-                        if (autoRelease) {
-                            updateState(channelUID, OnOffType.OFF);
-                        }
-                    } else { // component is CCI
-                        updateState(channelUID, OpenClosedType.CLOSED);
+                } else {
+                    ButtonEvent event = buttonEvent(parameters[1]);
+                    if (event != null) {
+                        channels.buttonEvent(component, event, Boolean.TRUE.equals(autoRelease));
                     }
-                } else if (DeviceCommand.ACTION_RELEASE.toString().equals(parameters[1])) {
-                    if (isButton(component)) {
-                        updateState(channelUID, OnOffType.OFF);
-                    } else { // component is CCI
-                        updateState(channelUID, OpenClosedType.OPEN);
-                    }
-                } else if (DeviceCommand.ACTION_HOLD.toString().equals(parameters[1])) {
-                    updateState(channelUID, OnOffType.OFF); // Signal a release if we receive a hold code as we will not
-                                                            // get a subsequent release.
                 }
             } else {
                 logger.warn("Unable to determine channel for component {} in keypad update event message",

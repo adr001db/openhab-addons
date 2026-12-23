@@ -12,6 +12,8 @@
  */
 package org.openhab.binding.hue.internal.api.dto.clip2;
 
+import java.util.Locale;
+
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.binding.hue.internal.api.dto.clip2.enums.ResourceType;
@@ -53,19 +55,24 @@ public class ResourceReference {
         return ResourceType.of(rtype);
     }
 
+    public String getTypeAsString() {
+        return getType().toString();
+    }
+
     public ResourceReference setId(String id) {
         rid = id;
         return this;
     }
 
     public ResourceReference setType(ResourceType resourceType) {
-        rtype = resourceType.name().toLowerCase();
+        rtype = resourceType.name().toLowerCase(Locale.ROOT);
         return this;
     }
 
     @Override
     public String toString() {
         String id = rid;
-        return String.format("id:%s, type:%s", id != null ? id : "*" + " ".repeat(35), getType().name().toLowerCase());
+        return String.format("id:%s, type:%s", id != null ? id : "*" + " ".repeat(35),
+                getType().name().toLowerCase(Locale.ROOT));
     }
 }

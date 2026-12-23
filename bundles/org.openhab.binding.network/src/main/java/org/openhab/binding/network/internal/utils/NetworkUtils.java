@@ -25,6 +25,7 @@ import java.net.PortUnreachableException;
 import java.net.Socket;
 import java.net.SocketException;
 import java.net.SocketTimeoutException;
+import java.net.URI;
 import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -45,6 +46,10 @@ import java.util.stream.Collectors;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
+import org.eclipse.jetty.client.HttpClient;
+import org.eclipse.jetty.client.InputStreamResponseListener;
+import org.eclipse.jetty.client.Response;
+import org.eclipse.jetty.http.HttpMethod;
 import org.openhab.core.io.net.exec.ExecUtil;
 import org.openhab.core.net.CidrAddress;
 import org.openhab.core.net.NetUtil;
@@ -55,6 +60,7 @@ import org.slf4j.LoggerFactory;
  * Network utility functions for pinging and for determining all interfaces and assigned IP addresses.
  *
  * @author David Graeff - Initial contribution
+ * @author Alexander Friese - Add HTTP presence detection
  */
 @NonNullByDefault
 public class NetworkUtils {
@@ -101,6 +107,18 @@ public class NetworkUtils {
         return Duration.ofNanos((long) (micros * NANOS_PER_MICRO));
     }
 
+    /**
+     * Returns the scheme, host and port of the given {@link URI} for logging. The user info, path, query and fragment
+     * are left out, as they may contain credentials.
+     *
+     * @param uri the {@link URI} to be logged
+     * @return the scheme, host and port of the given {@link URI}
+     */
+    public static String toLoggableTarget(URI uri) {
+        int port = uri.getPort();
+        return uri.getScheme() + "://" + uri.getHost() + (port == -1 ? "" : ":" + port);
+    }
+
     private final Logger logger = LoggerFactory.getLogger(NetworkUtils.class);
 
     private LatencyParser latencyParser = new LatencyParser();
@@ -135,8 +153,8 @@ public class NetworkUtils {
             for (int i = 1; i <= addressCount; i++) {
                 int octet = i & ~ipMask;
                 byte[] segments = baseIp.getAddress().getAddress();
-                segments[2] += (octet >> 8);
-                segments[3] += octet;
+                segments[2] = (byte) (segments[2] + (octet >> 8));
+                segments[3] = (byte) (segments[3] + octet);
                 result.add(InetAddress.getByAddress(segments).getHostAddress());
             }
         } catch (UnknownHostException e) {
@@ -278,6 +296,40 @@ public class NetworkUtils {
     }
 
     /**
+     * Sends an HTTP(S) GET request to the given URI and returns the status code of the response.
+     * <p>
+     * Redirects are not followed, so that the caller can decide how to interpret a redirection status code.
+     *
+     * @param httpClient the {@link HttpClient} to send the request with
+     * @param uri the URI to request
+     * @param timeout the maximum time to wait for the response status
+     * @return the {@link HttpPingResult} or <code>null</code> if no response was received
+     * @throws InterruptedException if the calling thread was interrupted while waiting for the response
+     */
+    public @Nullable HttpPingResult httpPing(HttpClient httpClient, URI uri, Duration timeout)
+            throws InterruptedException {
+        Instant execStartTime = Instant.now();
+        InputStreamResponseListener listener = new InputStreamResponseListener();
+        httpClient.newRequest(uri).method(HttpMethod.GET).followRedirects(false)
+                .timeout(timeout.toNanos(), TimeUnit.NANOSECONDS).send(listener);
+        try {
+            Response response = listener.get(timeout.toNanos(), TimeUnit.NANOSECONDS);
+            HttpPingResult result = new HttpPingResult(response.getStatus(),
+                    Duration.between(execStartTime, Instant.now()));
+            // Only the status code is of interest. Closing the stream aborts the transfer of the response body.
+            try {
+                listener.getInputStream().close();
+            } catch (IOException e) {
+                logger.trace("Could not discard the response body of {}: {}", toLoggableTarget(uri), e.getMessage());
+            }
+            return result;
+        } catch (ExecutionException | TimeoutException e) {
+            logger.trace("Could not request {}: {}", toLoggableTarget(uri), e.getMessage());
+            return null;
+        }
+    }
+
+    /**
      * Return the working method for the native system ping. If no native ping
      * works JavaPing is returned.
      */
@@ -364,8 +416,10 @@ public class NetworkUtils {
         // Yes, all supported operating systems have their own ping utility with a different command line
         switch (method) {
             case IPUTILS_LINUX_PING:
-                proc = new ProcessBuilder("ping", "-w", String.valueOf(timeout.toSeconds()), "-c", "1", hostname)
-                        .redirectErrorStream(true).start();
+                ProcessBuilder linuxPing = new ProcessBuilder("ping", "-w", String.valueOf(timeout.toSeconds()), "-c",
+                        "1", hostname).redirectErrorStream(true);
+                linuxPing.environment().put("LC_ALL", "C");
+                proc = linuxPing.start();
                 break;
             case MAC_OS_PING:
                 proc = new ProcessBuilder("ping", "-t", String.valueOf(timeout.toSeconds()), "-c", "1", hostname)
@@ -429,15 +483,23 @@ public class NetworkUtils {
         }
 
         for (String line : output) {
-            // Because of the Windows issue, we need to check this. We assume that the ping was successful whenever
-            // this specific string is contained in the output
-            if (line.contains("TTL=") || line.contains("ttl=")) {
+            if (isReplyFromTarget(line)) {
                 PingResult pingResult = new PingResult(true, Duration.between(execStartTime, execStopTime));
                 pingResult.setResponseTime(latencyParser.parseLatency(line, null));
                 return pingResult;
             }
         }
         return new PingResult(false, Duration.between(execStartTime, execStopTime));
+    }
+
+    /**
+     * Returns <code>true</code> if the line of ping output describes a reply from the pinged host.
+     */
+    static boolean isReplyFromTarget(String line) {
+        // Because of the Windows issue, we need to check this. We assume that the ping was successful whenever
+        // this specific string is contained in the output.
+        // iputils ping also accepts a reply meant for another ping process using the same identifier, and only flags it
+        return (line.contains("TTL=") || line.contains("ttl=")) && !line.contains("(DIFFERENT ADDRESS!)");
     }
 
     public enum ArpPingUtilEnum {

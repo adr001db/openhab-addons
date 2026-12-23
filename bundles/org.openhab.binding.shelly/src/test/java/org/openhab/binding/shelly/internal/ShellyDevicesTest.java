@@ -91,7 +91,25 @@ public class ShellyDevicesTest {
                 Arguments.of(THING_TYPE_SHELLYPROEM50, 2), //
                 Arguments.of(THING_TYPE_SHELLY3EM, 3), //
                 Arguments.of(THING_TYPE_SHELLYPLUS3EM63, 3), //
-                Arguments.of(THING_TYPE_SHELLYPRO3EM, 3)); //
+                Arguments.of(THING_TYPE_SHELLYPRO3EM, 3), //
+                Arguments.of(THING_TYPE_SHELLYPRODIMMER1PM, 1), //
+                Arguments.of(THING_TYPE_SHELLYPRODIMMER2PM, 2), //
+                Arguments.of(THING_TYPE_SHELLYPRODIMMER10V, 1), //
+                Arguments.of(THING_TYPE_SHELLYPLUSDIMMER, 1), //
+                Arguments.of(THING_TYPE_SHELLYPLUSDIMMERUS, 1)); //
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideTestCasesForNonPmDimmerThingTypes")
+    void numMetersByThingTypeIsNotOverriddenForNonPmDimmers(ThingTypeUID thingTypeUid) {
+        assertThat("THING_TYPE_CAP_NUM_METERS must not override " + thingTypeUid.getId(),
+                THING_TYPE_CAP_NUM_METERS.get(thingTypeUid), is(nullValue()));
+    }
+
+    private static Stream<Arguments> provideTestCasesForNonPmDimmerThingTypes() {
+        return Stream.of( //
+                Arguments.of(THING_TYPE_SHELLYPLUSDIMMER10V), //
+                Arguments.of(THING_TYPE_SHELLYPLUSDALIDIMMER)); //
     }
 
     @ParameterizedTest
@@ -113,6 +131,7 @@ public class ShellyDevicesTest {
                 Arguments.of(THING_TYPE_SHELLYBLUDW, 1), //
                 Arguments.of(THING_TYPE_SHELLYBLUMOTION, 0), //
                 Arguments.of(THING_TYPE_SHELLYBLUDISTANCE, 0), //
-                Arguments.of(THING_TYPE_SHELLYBLUREMOTE, 2));
+                Arguments.of(THING_TYPE_SHELLYBLUREMOTE, 2), //
+                Arguments.of(THING_TYPE_SHELLYBLUWS90, 0));
     }
 }

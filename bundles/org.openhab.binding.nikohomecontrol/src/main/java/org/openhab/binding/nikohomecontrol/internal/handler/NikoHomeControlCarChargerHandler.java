@@ -25,8 +25,6 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
-import java.util.HashMap;
-import java.util.Map;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
@@ -49,6 +47,7 @@ import org.openhab.core.thing.Thing;
 import org.openhab.core.thing.ThingStatus;
 import org.openhab.core.thing.ThingStatusDetail;
 import org.openhab.core.types.Command;
+import org.openhab.core.types.UnDefType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -169,17 +168,21 @@ public class NikoHomeControlCarChargerHandler extends NikoHomeControlBaseHandler
         NikoHomeControlCarChargerConfig config = getConfig().as(NikoHomeControlCarChargerConfig.class);
         deviceId = config.carChargerId;
 
-        NikoHomeControlBridgeHandler bridgeHandler = getBridgeHandler();
+        Bridge bridge = getBridge();
+        if (bridge == null) {
+            logger.debug("Bridge unavailable while initializing Thing: {}", thing.getUID());
+            return;
+        }
+        NikoHomeControlBridgeHandler bridgeHandler = (NikoHomeControlBridgeHandler) bridge.getHandler();
         if (bridgeHandler == null) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR,
+            updateStatus(ThingStatusDetail.CONFIGURATION_ERROR,
                     "@text/offline.configuration-error.invalid-bridge-handler");
             return;
         }
 
         updateStatus(ThingStatus.UNKNOWN);
 
-        Bridge bridge = getBridge();
-        if (bridge != null && ThingStatus.ONLINE.equals(bridge.getStatus())) {
+        if (ThingStatus.ONLINE.equals(bridge.getStatus())) {
             // We need to do this in a separate thread because we may have to wait for the
             // communication to become active
             commStartThread = scheduler.submit(this::startCommunication);
@@ -195,15 +198,13 @@ public class NikoHomeControlCarChargerHandler extends NikoHomeControlBaseHandler
         }
 
         if (!nhcComm.communicationActive()) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR,
-                    "@text/offline.communication-error");
+            updateStatus(ThingStatusDetail.COMMUNICATION_ERROR, "@text/offline.communication-error");
             return;
         }
 
         NhcCarCharger nhcCarCharger = nhcComm.getCarChargerDevices().get(deviceId);
         if (nhcCarCharger == null) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR,
-                    "@text/offline.configuration-error.deviceId");
+            updateStatus(ThingStatusDetail.CONFIGURATION_ERROR, "@text/offline.configuration-error.deviceId");
             return;
         }
 
@@ -218,8 +219,7 @@ public class NikoHomeControlCarChargerHandler extends NikoHomeControlBaseHandler
         try {
             LocalDateTime.parse(startDate);
         } catch (DateTimeParseException e) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR,
-                    "@text/offline.configuration-error.meterStartDate");
+            updateStatus(ThingStatusDetail.CONFIGURATION_ERROR, "@text/offline.configuration-error.meterStartDate");
             return;
         }
 
@@ -269,20 +269,16 @@ public class NikoHomeControlCarChargerHandler extends NikoHomeControlBaseHandler
     }
 
     private void updateProperties(NhcCarCharger nhcCarCharger) {
-        Map<String, String> properties = new HashMap<>();
-
         if (nhcCarCharger instanceof NhcCarCharger2 access) {
-            properties.put(PROPERTY_DEVICE_TYPE, access.getDeviceType());
-            properties.put(PROPERTY_DEVICE_TECHNOLOGY, access.getDeviceTechnology());
-            properties.put(PROPERTY_DEVICE_MODEL, access.getDeviceModel());
+            updateProperty(PROPERTY_DEVICE_TYPE, access.getDeviceType());
+            updateProperty(PROPERTY_DEVICE_TECHNOLOGY, access.getDeviceTechnology());
+            updateProperty(PROPERTY_DEVICE_MODEL, access.getDeviceModel());
         }
-
-        thing.setProperties(properties);
     }
 
     @Override
     public void chargingStatusEvent(boolean status, @Nullable String chargingStatus, @Nullable String evStatus,
-            @Nullable String couplingStatus, @Nullable Integer electricalPower) {
+            @Nullable String couplingStatus, @Nullable Long electricalPower) {
         NhcCarCharger nhcCarCharger = this.nhcCarCharger;
         if (nhcCarCharger == null) {
             logger.debug("car charger device with ID {} not initialized", deviceId);
@@ -306,8 +302,8 @@ public class NikoHomeControlCarChargerHandler extends NikoHomeControlBaseHandler
     }
 
     @Override
-    public void chargingModeEvent(@Nullable String chargingMode, float targetDistance, @Nullable String targetTime,
-            boolean boost, float reachableDistance, @Nullable String nextChargingTime) {
+    public void chargingModeEvent(@Nullable String chargingMode, double targetDistance, @Nullable String targetTime,
+            boolean boost, double reachableDistance, @Nullable String nextChargingTime) {
         NhcCarCharger nhcCarCharger = this.nhcCarCharger;
         if (nhcCarCharger == null) {
             logger.debug("car charger device with ID {} not initialized", deviceId);
@@ -322,10 +318,28 @@ public class NikoHomeControlCarChargerHandler extends NikoHomeControlBaseHandler
         }
         updateState(CHANNEL_BOOST, OnOffType.from(boost));
         if (targetTime != null) {
-            updateState(CHANNEL_TARGET_TIME, DateTimeType.valueOf(targetTime));
+            if (targetTime.isEmpty()) {
+                updateState(CHANNEL_TARGET_TIME, UnDefType.UNDEF);
+            } else {
+                try {
+                    updateState(CHANNEL_TARGET_TIME, DateTimeType.valueOf(targetTime));
+                } catch (IllegalArgumentException e) {
+                    logger.debug("Invalid target time received from car charger device with ID {}: {}", deviceId,
+                            targetTime);
+                }
+            }
         }
         if (nextChargingTime != null) {
-            updateState(CHANNEL_NEXT_CHARGING_TIME, DateTimeType.valueOf(nextChargingTime));
+            if (nextChargingTime.isEmpty()) {
+                updateState(CHANNEL_NEXT_CHARGING_TIME, UnDefType.UNDEF);
+            } else {
+                try {
+                    updateState(CHANNEL_NEXT_CHARGING_TIME, DateTimeType.valueOf(nextChargingTime));
+                } catch (IllegalArgumentException e) {
+                    logger.debug("Invalid next charging time received from car charger device with ID {}: {}", deviceId,
+                            nextChargingTime);
+                }
+            }
         }
         updateStatus(ThingStatus.ONLINE);
     }

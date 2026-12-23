@@ -22,23 +22,27 @@ import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.binding.dahuadoor.internal.media.PlayStreamServlet;
 import org.openhab.binding.dahuadoor.internal.media.SipCallControlServlet;
+import org.openhab.core.io.rest.auth.AuthFilter;
 import org.openhab.core.thing.Thing;
 import org.openhab.core.thing.ThingTypeUID;
 import org.openhab.core.thing.ThingUID;
 import org.openhab.core.thing.binding.BaseThingHandlerFactory;
 import org.openhab.core.thing.binding.ThingHandler;
 import org.openhab.core.thing.binding.ThingHandlerFactory;
+import org.osgi.framework.BundleContext;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Deactivate;
 import org.osgi.service.component.annotations.Reference;
-import org.osgi.service.http.HttpService;
+import org.osgi.service.component.annotations.ReferenceCardinality;
+import org.osgi.service.component.annotations.ReferencePolicy;
 
 /**
  * The {@link DahuaDoorHandlerFactory} is responsible for creating things and thing
  * handlers.
  *
  * @author Sven Schad - Initial contribution
+ * @author Leo Siepel - Bind media authentication dynamically
  */
 @NonNullByDefault
 @Component(configurationPid = "binding.dahuadoor", service = ThingHandlerFactory.class)
@@ -49,10 +53,13 @@ public class DahuaDoorHandlerFactory extends BaseThingHandlerFactory {
     private final SipCallControlServlet sipCallControlServlet;
     private final Map<ThingUID, DahuaDoorBaseHandler> handlersByThingUid = new ConcurrentHashMap<>();
 
+    @Reference(cardinality = ReferenceCardinality.OPTIONAL, policy = ReferencePolicy.DYNAMIC)
+    private volatile @Nullable AuthFilter authFilter;
+
     @Activate
-    public DahuaDoorHandlerFactory(@Reference HttpService httpService) {
-        this.playStreamServlet = new PlayStreamServlet(httpService, this);
-        this.sipCallControlServlet = new SipCallControlServlet(httpService, this);
+    public DahuaDoorHandlerFactory(BundleContext bundleContext) {
+        this.playStreamServlet = new PlayStreamServlet(bundleContext, this, () -> authFilter);
+        this.sipCallControlServlet = new SipCallControlServlet(bundleContext, this, () -> authFilter);
         this.sipCallControlServlet.activate();
     }
 

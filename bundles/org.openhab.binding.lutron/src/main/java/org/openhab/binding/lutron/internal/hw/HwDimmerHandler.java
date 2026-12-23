@@ -13,7 +13,11 @@
 package org.openhab.binding.lutron.internal.hw;
 
 import static org.openhab.binding.lutron.internal.LutronBindingConstants.CHANNEL_LIGHTLEVEL;
+import static org.openhab.binding.lutron.internal.hw.HwConstants.CHANNEL_TAP;
 
+import org.eclipse.jdt.annotation.NonNullByDefault;
+import org.eclipse.jdt.annotation.Nullable;
+import org.openhab.binding.lutron.internal.keypad.ButtonEvent;
 import org.openhab.core.library.types.OnOffType;
 import org.openhab.core.library.types.PercentType;
 import org.openhab.core.thing.Bridge;
@@ -21,8 +25,11 @@ import org.openhab.core.thing.ChannelUID;
 import org.openhab.core.thing.Thing;
 import org.openhab.core.thing.ThingStatus;
 import org.openhab.core.thing.ThingStatusDetail;
+import org.openhab.core.thing.ThingStatusInfo;
 import org.openhab.core.thing.binding.BaseThingHandler;
 import org.openhab.core.types.Command;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * This class extends the BaseThingHandler to support HomeWorks Dimmer modules.
@@ -30,8 +37,11 @@ import org.openhab.core.types.Command;
  * @author Andrew Shilliday - Initial contribution
  *
  */
+@NonNullByDefault
 public class HwDimmerHandler extends BaseThingHandler {
-    private String address;
+    private final Logger logger = LoggerFactory.getLogger(HwDimmerHandler.class);
+
+    private @Nullable String address;
     private Integer fadeTime = 1;
     private Integer defaultLevel = 100;
 
@@ -41,19 +51,22 @@ public class HwDimmerHandler extends BaseThingHandler {
 
     @Override
     public void initialize() {
-        HwDimmerConfig config = getThing().getConfiguration().as(HwDimmerConfig.class);
+        HwDimmerConfig config = getConfigAs(HwDimmerConfig.class);
 
-        address = config.getAddress();
-        if (address == null || address.isEmpty()) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR, "Address not set");
+        String configuredAddress = config.getAddress();
+        address = configuredAddress == null ? null : HwAddress.normalize(configuredAddress);
+        if (configuredAddress == null || configuredAddress.isEmpty()) {
+            updateStatus(ThingStatusDetail.CONFIGURATION_ERROR, "Address not set");
             return;
         }
 
         fadeTime = config.getFadeTime();
         defaultLevel = config.getDefaultLevel();
 
-        if (getThing().getBridgeUID() == null) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR, "No bridge configured");
+        Bridge bridge = getBridge();
+        if (bridge == null || bridge.getStatus() != ThingStatus.ONLINE) {
+            // bridgeStatusChanged() brings the Thing online and queries the level when the bridge comes online
+            updateStatus(ThingStatusDetail.BRIDGE_OFFLINE);
             return;
         }
 
@@ -61,7 +74,17 @@ public class HwDimmerHandler extends BaseThingHandler {
         queryLevel();
     }
 
-    public String getAddress() {
+    @Override
+    public void bridgeStatusChanged(ThingStatusInfo bridgeStatusInfo) {
+        super.bridgeStatusChanged(bridgeStatusInfo);
+        if (bridgeStatusInfo.getStatus() == ThingStatus.ONLINE && address != null) {
+            // The query sent during initialization is lost if the bridge was not connected yet, and the level can
+            // have changed while the connection was down.
+            queryLevel();
+        }
+    }
+
+    public @Nullable String getAddress() {
         return address;
     }
 
@@ -79,21 +102,22 @@ public class HwDimmerHandler extends BaseThingHandler {
         }
     }
 
-    private HwSerialBridgeHandler getBridgeHandler() {
+    private @Nullable HwBridgeHandler getBridgeHandler() {
         Bridge bridge = getBridge();
-        if (bridge == null) {
-            return null;
-        } else if (!(bridge.getHandler() instanceof HwSerialBridgeHandler)) {
-            return null;
-        } else {
-            return (HwSerialBridgeHandler) bridge.getHandler();
+        if (bridge != null && bridge.getHandler() instanceof HwBridgeHandler bridgeHandler) {
+            return bridgeHandler;
         }
+        return null;
     }
 
     private void queryLevel() {
-        HwSerialBridgeHandler bridgeHandler = getBridgeHandler();
+        if (getBridge() == null) {
+            logger.debug("Bridge unavailable while querying Thing: {}", thing.getUID());
+            return;
+        }
+        HwBridgeHandler bridgeHandler = getBridgeHandler();
         if (bridgeHandler == null) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.HANDLER_MISSING_ERROR, "No bridge associated");
+            updateStatus(ThingStatusDetail.BRIDGE_OFFLINE, "No bridge associated");
             return;
         }
 
@@ -102,14 +126,30 @@ public class HwDimmerHandler extends BaseThingHandler {
     }
 
     private void outputLevel(Number level) {
-        HwSerialBridgeHandler bridgeHandler = getBridgeHandler();
+        if (getBridge() == null) {
+            logger.debug("Bridge unavailable while sending command for Thing: {}", thing.getUID());
+            return;
+        }
+        HwBridgeHandler bridgeHandler = getBridgeHandler();
         if (bridgeHandler == null) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.HANDLER_MISSING_ERROR, "No bridge associated");
+            updateStatus(ThingStatusDetail.BRIDGE_OFFLINE, "No bridge associated");
             return;
         }
 
         String cmd = String.format("FADEDIM, %s, %s, 0, %s", level, fadeTime, address);
         bridgeHandler.sendCommand(cmd);
+    }
+
+    /**
+     * Passes a tap on the dimmer's switch on to the {@code tap} channel.
+     */
+    void handleTap(ButtonEvent event) {
+        if (thing.getChannel(CHANNEL_TAP) != null) {
+            // L232 reports the release after a hold, as for keypad buttons
+            for (String triggerEvent : event.triggerEvents(false)) {
+                triggerChannel(CHANNEL_TAP, triggerEvent);
+            }
+        }
     }
 
     public void handleLevelChange(Integer level) {

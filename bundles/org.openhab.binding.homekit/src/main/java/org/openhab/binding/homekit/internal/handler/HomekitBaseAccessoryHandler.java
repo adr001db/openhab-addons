@@ -328,7 +328,7 @@ public abstract class HomekitBaseAccessoryHandler extends BaseThingHandler imple
         Ed25519PublicKeyParameters accessoryKey = keyStore.getAccessoryKey(uniqueId);
         if (accessoryKey == null) {
             logger.debug("{} no stored pairing credentials", thing.getUID());
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR, "@text/error.not-paired");
+            updateStatus(ThingStatusDetail.AUTHORIZATION_PENDING, "@text/error.not-paired");
             return false;
         }
 
@@ -338,6 +338,8 @@ public abstract class HomekitBaseAccessoryHandler extends BaseThingHandler imple
         }
 
         // attempt to verify pairing
+        ThingStatusDetail detail;
+        Exception except;
         try {
             logger.debug("{} starting Pair-Verify with existing key", thing.getUID());
             PairVerifyClient client = new PairVerifyClient(getIpTransport(), keyStore.getControllerUUID(),
@@ -363,16 +365,19 @@ public abstract class HomekitBaseAccessoryHandler extends BaseThingHandler imple
             sessionUpgradeInProgress.set(false);
             Thread.currentThread().interrupt(); // shutting down; restore interrupt flag and do nothing
             return false;
-        } catch (NoSuchAlgorithmException | NoSuchProviderException | IllegalAccessException
-                | InvalidCipherTextException | IOException | TimeoutException | ExecutionException
-                | IllegalStateException e) {
-            logger.debug("{} restored pairing was not verified", thing.getUID(), e);
-            sessionUpgradeInProgress.set(false);
-            scheduleConnectionAttempt();
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR,
-                    THING_STATUS_FMT.formatted("error.pairing-verification-failed", e.getMessage()));
-            return false;
+        } catch (InvalidCipherTextException | SecurityException e) {
+            detail = ThingStatusDetail.AUTHORIZATION_PENDING;
+            except = e;
+        } catch (NoSuchAlgorithmException | NoSuchProviderException | IllegalAccessException | IOException
+                | TimeoutException | ExecutionException | IllegalStateException e) {
+            detail = ThingStatusDetail.CONFIGURATION_ERROR;
+            except = e;
         }
+        logger.debug("{} restored pairing was not verified", thing.getUID(), except);
+        sessionUpgradeInProgress.set(false);
+        scheduleConnectionAttempt();
+        updateStatus(detail, THING_STATUS_FMT.formatted("error.pairing-verification-failed", except.getMessage()));
+        return false;
     }
 
     public Map<Long, Accessory> getAccessories() {
@@ -421,6 +426,7 @@ public abstract class HomekitBaseAccessoryHandler extends BaseThingHandler imple
         if (ipTransport instanceof IpTransport transport) { // close prior transport (if any)
             transport.close();
             ipTransport = null;
+            rwService = null;
         }
         if (verifyPairing()) {
             connectionAttemptDelay = MIN_CONNECTION_ATTEMPT_DELAY_SECONDS;
@@ -467,7 +473,7 @@ public abstract class HomekitBaseAccessoryHandler extends BaseThingHandler imple
     private @Nullable String checkedIpAddress() {
         Object obj = getConfig().get(CONFIG_IP_ADDRESS);
         if (obj == null || !(obj instanceof String ipAddress) || !IPV4_PATTERN.matcher(ipAddress).matches()) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR, "@text/error.invalid-ip-address");
+            updateStatus(ThingStatusDetail.CONFIGURATION_ERROR, "@text/error.invalid-ip-address");
             return null;
         }
         return ipAddress;
@@ -475,7 +481,7 @@ public abstract class HomekitBaseAccessoryHandler extends BaseThingHandler imple
 
     private @Nullable String checkedUniqueId() {
         if (!(getConfig().get(CONFIG_UNIQUE_ID) instanceof String uniqueId) || uniqueId.isBlank()) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR, "@text/error.missing-unique-id");
+            updateStatus(ThingStatusDetail.CONFIGURATION_ERROR, "@text/error.missing-unique-id");
             return null;
         }
         return uniqueId;
@@ -484,7 +490,7 @@ public abstract class HomekitBaseAccessoryHandler extends BaseThingHandler imple
     private @Nullable String checkedHostName() {
         Object obj = getConfig().get(CONFIG_HTTP_HOST_HEADER);
         if (obj == null || !(obj instanceof String hostName)) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR, "@text/error.invalid-host-name");
+            updateStatus(ThingStatusDetail.CONFIGURATION_ERROR, "@text/error.invalid-host-name");
             return null;
         }
         if (!hostName.isBlank() && !HOST_PATTERN.matcher(hostName).matches()) {
@@ -496,8 +502,7 @@ public abstract class HomekitBaseAccessoryHandler extends BaseThingHandler imple
     private @Nullable Long checkedAccessoryId() {
         accessoryId = getAccessoryId();
         if (accessoryId == null) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR,
-                    "@text/error.invalid-accessory-id");
+            updateStatus(ThingStatusDetail.CONFIGURATION_ERROR, "@text/error.invalid-accessory-id");
             return null;
         }
         return accessoryId;
@@ -513,7 +518,7 @@ public abstract class HomekitBaseAccessoryHandler extends BaseThingHandler imple
             }
             return ipTransport;
         } catch (IOException e) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR,
+            updateStatus(ThingStatusDetail.COMMUNICATION_ERROR,
                     THING_STATUS_FMT.formatted("error.failed-to-connect", e.getMessage()));
         }
         return null;
@@ -558,6 +563,8 @@ public abstract class HomekitBaseAccessoryHandler extends BaseThingHandler imple
             return ACTION_RESULT_ERROR_FORMAT.formatted("no transport");
         }
 
+        ThingStatusDetail detail;
+        Exception except;
         try {
             logger.debug("{} starting Pair-Setup", thing.getUID());
             PairSetupClient pairSetupClient = new PairSetupClient(getIpTransport(), keyStore.getControllerUUID(),
@@ -570,13 +577,17 @@ public abstract class HomekitBaseAccessoryHandler extends BaseThingHandler imple
             connectionAttemptDelay = MIN_CONNECTION_ATTEMPT_DELAY_SECONDS; // reset delay on manual pairing
             scheduleConnectionAttempt();
             return ACTION_RESULT_OK; // pairing succeeded
+        } catch (InvalidCipherTextException | SecurityException e) {
+            detail = ThingStatusDetail.AUTHORIZATION_PENDING;
+            except = e;
         } catch (Exception e) {
             // catch all; log all exceptions
-            logger.debug("{} pairing / verification failed '{}'", thing.getUID(), e.getMessage(), e);
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR,
-                    THING_STATUS_FMT.formatted("error.pairing-verification-failed", e.getMessage()));
-            return ACTION_RESULT_ERROR_FORMAT.formatted("pairing error");
+            detail = ThingStatusDetail.CONFIGURATION_ERROR;
+            except = e;
         }
+        logger.debug("{} pairing / verification failed '{}'", thing.getUID(), except.getMessage(), except);
+        updateStatus(detail, THING_STATUS_FMT.formatted("error.pairing-verification-failed", except.getMessage()));
+        return ACTION_RESULT_ERROR_FORMAT.formatted("pairing error");
     }
 
     /**
@@ -619,7 +630,7 @@ public abstract class HomekitBaseAccessoryHandler extends BaseThingHandler imple
     public String unpair() {
         String result = unpairInner();
         if (result.startsWith(ACTION_RESULT_OK)) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR, "@text/error.not-paired");
+            updateStatus(ThingStatusDetail.AUTHORIZATION_PENDING, "@text/error.not-paired");
         }
         return result;
     }
@@ -727,7 +738,7 @@ public abstract class HomekitBaseAccessoryHandler extends BaseThingHandler imple
         }
         final CharacteristicReadWriteClient rwService = this.rwService;
         if (rwService == null) {
-            throw new IllegalStateException("Read/write service not initialized");
+            return; // not connected; a reconnection attempt is already scheduled
         }
         try {
             String json = throttler.call(() -> rwService.readCharacteristics(String.join(",", queries)));
@@ -991,7 +1002,7 @@ public abstract class HomekitBaseAccessoryHandler extends BaseThingHandler imple
             }
         }
         String description = THING_STATUS_FMT.formatted("error." + i18nSuffix.replace(' ', '-'), message);
-        updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR, description);
+        updateStatus(ThingStatusDetail.COMMUNICATION_ERROR, description);
         scheduleConnectionAttempt();
     }
 

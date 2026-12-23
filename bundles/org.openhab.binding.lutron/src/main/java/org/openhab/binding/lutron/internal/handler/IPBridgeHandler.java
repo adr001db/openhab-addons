@@ -72,6 +72,7 @@ public class IPBridgeHandler extends LutronBridgeHandler {
     private static final int DEFAULT_RECONNECT_MINUTES = 5;
     private static final int DEFAULT_HEARTBEAT_MINUTES = 5;
     private static final long KEEPALIVE_TIMEOUT_SECONDS = 30;
+    private static final int DEFAULT_TELNET_PORT = 23;
 
     private final Logger logger = LoggerFactory.getLogger(IPBridgeHandler.class);
 
@@ -92,6 +93,11 @@ public class IPBridgeHandler extends LutronBridgeHandler {
     private LutronDeviceDiscoveryService discoveryService;
 
     private final AtomicBoolean requireSysvarMonitoring = new AtomicBoolean(false);
+
+    // Test seams: package-private only so that unit tests can connect to a fake bridge on the loopback interface and
+    // shorten timeouts. Nothing in the binding changes them, so production always uses the defaults.
+    volatile int telnetPort = DEFAULT_TELNET_PORT;
+    volatile long keepAliveTimeoutMs = TimeUnit.SECONDS.toMillis(KEEPALIVE_TIMEOUT_SECONDS);
 
     public void setDiscoveryService(LutronDeviceDiscoveryService discoveryService) {
         this.discoveryService = discoveryService;
@@ -132,28 +138,28 @@ public class IPBridgeHandler extends LutronBridgeHandler {
 
     @Override
     public void initialize() {
-        this.config = getThing().getConfiguration().as(IPBridgeConfig.class);
+        this.config = getConfigAs(IPBridgeConfig.class);
 
         if (validConfiguration(this.config)) {
             reconnectInterval = (config.reconnect > 0) ? config.reconnect : DEFAULT_RECONNECT_MINUTES;
             heartbeatInterval = (config.heartbeat > 0) ? config.heartbeat : DEFAULT_HEARTBEAT_MINUTES;
             sendDelay = (config.delay < 0) ? 0 : config.delay;
 
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.NONE, "Connecting");
+            updateStatus(ThingStatus.OFFLINE, "Connecting");
             scheduler.submit(this::connect); // start the async connect task
         }
     }
 
     private boolean validConfiguration(IPBridgeConfig config) {
         if (config == null) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR, "bridge configuration missing");
+            updateStatus(ThingStatusDetail.CONFIGURATION_ERROR, "bridge configuration missing");
 
             return false;
         }
 
         String ipAddress = config.ipAddress;
         if (ipAddress == null || ipAddress.isEmpty()) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR, "bridge address not specified");
+            updateStatus(ThingStatusDetail.CONFIGURATION_ERROR, "bridge address not specified");
 
             return false;
         }
@@ -175,18 +181,18 @@ public class IPBridgeHandler extends LutronBridgeHandler {
 
         try {
             if (!login(config)) {
-                updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR, "invalid username/password");
+                updateStatus(ThingStatusDetail.CONFIGURATION_ERROR, "invalid username/password");
 
                 return;
             }
         } catch (LutronSafemodeException e) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR, "main repeater is in safe mode");
+            updateStatus(ThingStatusDetail.COMMUNICATION_ERROR, "main repeater is in safe mode");
             disconnect();
             scheduleConnectRetry(reconnectInterval); // Possibly a temporary problem. Try again later.
 
             return;
         } catch (IOException e) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR, e.getMessage());
+            updateStatus(ThingStatusDetail.COMMUNICATION_ERROR, e.getMessage());
             disconnect();
             scheduleConnectRetry(reconnectInterval); // Possibly a temporary problem. Try again later.
 
@@ -194,7 +200,7 @@ public class IPBridgeHandler extends LutronBridgeHandler {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
 
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.HANDLER_INITIALIZING_ERROR, "login interrupted");
+            updateStatus(ThingStatusDetail.COMMUNICATION_ERROR, "login interrupted");
             disconnect();
 
             return;
@@ -235,7 +241,7 @@ public class IPBridgeHandler extends LutronBridgeHandler {
                     session.writeLine(command.toString());
                 } catch (IOException e) {
                     logger.warn("Communication error, will try to reconnect. Error: {}", e.getMessage());
-                    updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR);
+                    updateStatus(ThingStatusDetail.COMMUNICATION_ERROR);
 
                     sendQueue.add(command); // Requeue command
 
@@ -284,13 +290,13 @@ public class IPBridgeHandler extends LutronBridgeHandler {
     private synchronized void reconnect() {
         logger.debug("Keepalive timeout, attempting to reconnect to the bridge");
 
-        updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.DUTY_CYCLE);
+        updateStatus(ThingStatusDetail.DUTY_CYCLE);
         disconnect();
         connect();
     }
 
     private boolean login(IPBridgeConfig config) throws IOException, InterruptedException, LutronSafemodeException {
-        this.session.open(config.ipAddress);
+        this.session.open(config.ipAddress, telnetPort);
         this.session.waitFor("login:");
 
         // Sometimes the Lutron Smart Bridge Pro will request login more than once.
@@ -416,11 +422,12 @@ public class IPBridgeHandler extends LutronBridgeHandler {
         }
     }
 
-    private void sendKeepAlive() {
+    // Package-private only so that unit tests can send a keepalive without waiting for the heartbeat schedule
+    void sendKeepAlive() {
         logger.debug("Scheduling keepalive reconnect job");
 
         // Reconnect if no response is received within 30 seconds.
-        keepAliveReconnect = scheduler.schedule(this::reconnect, KEEPALIVE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        keepAliveReconnect = scheduler.schedule(this::reconnect, keepAliveTimeoutMs, TimeUnit.MILLISECONDS);
 
         logger.trace("Sending keepalive query");
         sendCommand(new LIPCommand(TargetType.BRIDGE, LutronOperation.QUERY, LutronCommandType.SYSTEM, null,
@@ -479,7 +486,8 @@ public class IPBridgeHandler extends LutronBridgeHandler {
 
     @Override
     public void thingUpdated(Thing thing) {
-        IPBridgeConfig newConfig = thing.getConfiguration().as(IPBridgeConfig.class);
+        setThing(thing);
+        IPBridgeConfig newConfig = getConfigAs(IPBridgeConfig.class);
         boolean validConfig = validConfiguration(newConfig);
         boolean needsReconnect = validConfig && !this.config.sameConnectionParameters(newConfig);
 
@@ -487,7 +495,6 @@ public class IPBridgeHandler extends LutronBridgeHandler {
             dispose();
         }
 
-        this.thing = thing;
         this.config = newConfig;
 
         if (needsReconnect) {

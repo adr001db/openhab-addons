@@ -18,20 +18,23 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Dictionary;
 import java.util.Hashtable;
-
-import javax.servlet.ServletException;
-import javax.servlet.http.HttpServlet;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import java.util.function.Supplier;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.binding.dahuadoor.internal.DahuaDoorBaseHandler;
 import org.openhab.binding.dahuadoor.internal.DahuaDoorHandlerFactory;
-import org.osgi.service.http.HttpService;
-import org.osgi.service.http.NamespaceException;
+import org.openhab.core.io.rest.auth.AuthFilter;
+import org.osgi.framework.BundleContext;
+import org.osgi.framework.ServiceRegistration;
+import org.osgi.service.servlet.whiteboard.HttpWhiteboardConstants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import jakarta.servlet.Servlet;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Servlet for SIP call control endpoints.
@@ -41,6 +44,9 @@ import org.slf4j.LoggerFactory;
  * - GET /dahuadoor/sip/state?thing={thingUid}
  * - POST /dahuadoor/sip/answer?thing={thingUid}
  * - POST /dahuadoor/sip/hangup?thing={thingUid}
+ *
+ * @author Sven Schad - Initial contribution
+ * @author Leo Siepel - Apply openHAB API Security
  */
 @NonNullByDefault
 public class SipCallControlServlet extends HttpServlet {
@@ -48,37 +54,53 @@ public class SipCallControlServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
     private static final Logger LOGGER = LoggerFactory.getLogger(SipCallControlServlet.class);
 
-    private final HttpService httpService;
+    private final BundleContext bundleContext;
     private final DahuaDoorHandlerFactory handlerFactory;
+    private final Supplier<@Nullable AuthFilter> authFilter;
+    private @Nullable ServiceRegistration<Servlet> registration;
 
-    public SipCallControlServlet(HttpService httpService, DahuaDoorHandlerFactory handlerFactory) {
-        this.httpService = httpService;
+    public SipCallControlServlet(BundleContext bundleContext, DahuaDoorHandlerFactory handlerFactory,
+            Supplier<@Nullable AuthFilter> authFilter) {
+        this.bundleContext = bundleContext;
         this.handlerFactory = handlerFactory;
+        this.authFilter = authFilter;
     }
 
     public void activate() {
-        Dictionary<String, String> params = new Hashtable<>();
+        Dictionary<String, Object> props = new Hashtable<>();
+        props.put(HttpWhiteboardConstants.HTTP_WHITEBOARD_SERVLET_NAME, SIP_CONTROL_SERVLET_PATH);
+        props.put(HttpWhiteboardConstants.HTTP_WHITEBOARD_SERVLET_PATTERN,
+                new String[] { SIP_CONTROL_SERVLET_PATH, SIP_CONTROL_SERVLET_PATH + "/*" });
         try {
-            httpService.registerServlet(SIP_CONTROL_SERVLET_PATH, this, params, httpService.createDefaultHttpContext());
+            registration = bundleContext.registerService(Servlet.class, this, props);
             LOGGER.debug("SipCallControlServlet registered at {}", SIP_CONTROL_SERVLET_PATH);
-        } catch (ServletException | NamespaceException e) {
+        } catch (IllegalStateException e) {
             LOGGER.error("Failed to register SipCallControlServlet: {}", e.getMessage(), e);
         }
     }
 
     public void deactivate() {
-        try {
-            httpService.unregister(SIP_CONTROL_SERVLET_PATH);
-            LOGGER.debug("SipCallControlServlet unregistered");
-        } catch (IllegalArgumentException e) {
-            LOGGER.trace("SipCallControlServlet was not registered: {}", e.getMessage());
+        ServiceRegistration<Servlet> localRegistration = registration;
+        registration = null;
+        if (localRegistration != null) {
+            try {
+                localRegistration.unregister();
+                LOGGER.debug("SipCallControlServlet unregistered");
+            } catch (IllegalStateException e) {
+                LOGGER.trace("SipCallControlServlet was not registered: {}", e.getMessage());
+            }
         }
     }
 
     @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        addCorsHeaders(resp);
-
+    @NonNullByDefault({})
+    protected void doGet(@Nullable HttpServletRequest req, @Nullable HttpServletResponse resp) throws IOException {
+        if (req == null || resp == null) {
+            return;
+        }
+        if (!MediaRequestAuthorization.authorize(authFilter.get(), req, resp)) {
+            return;
+        }
         String action = getAction(req);
         DahuaDoorBaseHandler handler = resolveHandler(req, resp);
         if (handler == null) {
@@ -148,9 +170,14 @@ public class SipCallControlServlet extends HttpServlet {
     }
 
     @Override
-    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        addCorsHeaders(resp);
-
+    @NonNullByDefault({})
+    protected void doPost(@Nullable HttpServletRequest req, @Nullable HttpServletResponse resp) throws IOException {
+        if (req == null || resp == null) {
+            return;
+        }
+        if (!MediaRequestAuthorization.authorize(authFilter.get(), req, resp)) {
+            return;
+        }
         String action = getAction(req);
         DahuaDoorBaseHandler handler = resolveHandler(req, resp);
         if (handler == null) {
@@ -215,12 +242,6 @@ public class SipCallControlServlet extends HttpServlet {
         }
 
         resp.sendError(HttpServletResponse.SC_NOT_FOUND, "Unknown SIP control endpoint");
-    }
-
-    @Override
-    protected void doOptions(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        addCorsHeaders(resp);
-        resp.setStatus(HttpServletResponse.SC_OK);
     }
 
     private static String getAction(HttpServletRequest req) {
@@ -296,10 +317,5 @@ public class SipCallControlServlet extends HttpServlet {
             }
         }
         return escaped.toString();
-    }
-
-    private static void addCorsHeaders(HttpServletResponse resp) {
-        resp.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-        resp.setHeader("Access-Control-Allow-Headers", "Content-Type");
     }
 }

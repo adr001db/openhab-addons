@@ -14,24 +14,25 @@ Appliances from recent generations will support all functionality.
 
 The following types of appliances are supported:
 
-| Appliance type                   | Thing type               |
-| -------------------------------- | ------------------------ |
-| Coffee Machine                   | `coffee_system`          |
-| Dishwasher                       | `dishwasher`             |
-| Dish Warmer                      | `dish_warmer`            |
-| Freezer                          | `freezer`                |
-| Fridge                           | `fridge`                 |
-| Fridge-Freezer Combination       | `fridge_freezer`         |
-| Hob                              | `hob`                    |
-| Hood                             | `hood`                   |
-| Microwave Oven                   | `oven`                   |
-| Oven                             | `oven`                   |
-| Robotic Vacuum Cleaner           | `robotic_vacuum_cleaner` |
-| Tumble Dryer                     | `dryer`                  |
-| Washer Dryer                     | `washer_dryer`           |
-| Washing Machine                  | `washing_machine`        |
-| Wine Cabinet                     | `wine_storage`           |
-| Wine Cabinet Freezer Combination | `wine_storage`           |
+| Appliance type                   | Thing type                  |
+| -------------------------------- | --------------------------- |
+| Coffee Machine                   | `coffee_system`             |
+| Dishwasher                       | `dishwasher`                |
+| Dish Warmer                      | `dish_warmer`               |
+| Freezer                          | `freezer`                   |
+| Fridge                           | `fridge`                    |
+| Fridge-Freezer Combination       | `fridge_freezer`            |
+| Hob                              | `hob`                       |
+| Hob with Vapor Extraction        | `hob_with_vapor_extraction` |
+| Hood                             | `hood`                      |
+| Microwave Oven                   | `oven`                      |
+| Oven                             | `oven`                      |
+| Robotic Vacuum Cleaner           | `robotic_vacuum_cleaner`    |
+| Tumble Dryer                     | `dryer`                     |
+| Washer Dryer                     | `washer_dryer`              |
+| Washing Machine                  | `washing_machine`           |
+| Wine Cabinet                     | `wine_storage`              |
+| Wine Cabinet Freezer Combination | `wine_storage`              |
 
 ## Discovery
 
@@ -49,7 +50,7 @@ For a standard openHABian Pi installation the address is [https://openhabianpi:8
 Note that your browser will file a warning that the certificate is self-signed.
 This is fine and you can safely continue.
 It is also possible to use an unsecured connection for pairing but it is strongly recommended to use a secured connection because your credentials will otherwise be transferred without encryption over the local network.
-For more information on this topic, see [Securing access to openHAB](https://www.openhab.org/docs/installation/security.html#encrypted-communication).
+For more information on this topic, see [Securing access to openHAB](/docs/installation/security.html#encrypted-communication).
 For a detailed walk through the account configuration, see [Account Configuration Example](#account-configuration-example).
 
 Once a Miele account is paired, all supported appliances are automatically discovered as individual things and placed in the inbox.
@@ -68,6 +69,8 @@ For details on the configuration UI see [Discovery](#discovery) and [Account Con
 The account serves as a bridge for the things representing your appliances.
 On success the configuration assistant will directly configure the account without requiring further actions.
 As an alternative, it provides a things-file template.
+If renewing the access token fails temporarily, the binding keeps retrying and the bridge returns to `ONLINE` on its own.
+Authorizing the account again is only needed if the Miele cloud rejects the stored authorization or if no authorization is stored in openHAB anymore.
 
 The account has the following parameters:
 
@@ -127,8 +130,8 @@ Channel ID and channel type ID match unless noted.
 | pre_heat_finished                     | Switch    | Indicates whether the pre-heating finished.                                        | Yes       |
 | temperature_target                    | Number    | The target temperature of the device.                                              | Yes       |
 | temperature_current                   | Number    | The currently measured temperature of the device.                                  | Yes       |
-| ventilation_power                     | String    | The current ventilation power of the hood.                                         | Yes       |
-| ventilation_power_raw                 | Number    | The current raw ventilation power of the hood.                                     | Yes       |
+| ventilation_power                     | String    | The current ventilation power of the device.                                       | Yes       |
+| ventilation_power_raw                 | Number    | The current raw ventilation power of the device.                                   | Yes       |
 | error_state                           | Switch    | Indication flag which signals an error state for the device.                       | Yes       |
 | info_state                            | Switch    | Indication flag which signals an information of the device.                        | Yes       |
 | fridge_super_cool                     | Switch    | Start the super cooling mode of the fridge.                                        | No        |
@@ -299,6 +302,17 @@ Channel ID and channel type ID match unless noted.
 - info_state
 - plate_1_power_step to plate_6_power_step with channel type ID plate_power_step
 - plate_1_power_step_raw to plate_6_power_step_raw with channel type ID plate_power_step_raw
+
+### Hob with Vapor Extraction
+
+- operation_state
+- operation_state_raw
+- error_state
+- info_state
+- plate_1_power_step to plate_6_power_step with channel type ID plate_power_step
+- plate_1_power_step_raw to plate_6_power_step_raw with channel type ID plate_power_step_raw
+- ventilation_power
+- ventilation_power_raw
 
 ### Hood
 

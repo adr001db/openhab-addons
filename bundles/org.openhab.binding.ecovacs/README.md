@@ -27,6 +27,7 @@ The following devices will likely work because they are using similar protocols 
 - Deebot OZMO T5
 - Deebot (OZMO) T8 series
 - Deebot T9 series
+- DEEBOT X12S
 - Deebot T10 series
 - Deebot T20 series
 - Deebot Slim 2
@@ -52,6 +53,14 @@ For the cloud API thing, the following parameters must be configured:
 | password  | The cloud account password                                                                                                    |
 | continent | The continent you are residing on, or 'World' if none matches. This is used to select the correct cloud server to connect to. |
 
+Initially, the cloud API thing will be offline because Ecovacs' servers require a second verification step via verification code that is sent via E-mail.
+The cloud API thing provides thing actions for doing so:
+
+- First, a verification code must be requested using the 'Request Verification Code' action. This will trigger reception of the mail containing the verification code.
+- Once the verification code arrived, the 'Enter Verification Code' action needs to be used to enter the code. Once that happened, the API thing becomes online.
+
+This login procedure should be required only once; the binding refreshes the session automatically.
+
 For the vacuum things, there is no required configuration (when using discovery). The following parameters exist:
 
 | Config       | Description                                                                                                                   |
@@ -73,6 +82,8 @@ In case a particular channel is not supported by a given device (see remarks), i
 | status#current-cleaning-time            | Number:Time          | Time spent in current cleaning run                        | Yes       | Event      | [4]      |
 | status#current-cleaned-area             | Number:Area          | Area cleaned in current cleaning run                      | Yes       | Event      | [4]      |
 | status#current-cleaning-spot-definition | String               | The spot to clean in current cleaning run                 | Yes       | Event      | [4], [5] |
+| status#current-map                      | Image                | Map with rooms, positions and path of the cleaning run    | Yes       | Event      | [17]     |
+| status#current-map-rooms                | String               | Rooms of the current map as JSON                          | Yes       | Polling    | [18]     |
 | status#water-system-present             | Switch               | Whether the device is currently ready for mopping         | Yes       | Event      | [6]      |
 | status#wifi-rssi                        | Number:Power         | The current Wi-Fi signal strength of the device           | Yes       | Polling    | [7]      |
 | consumables#main-brush-lifetime         | Number:Dimensionless | The remaining life time of the main brush in percent      | Yes       | Polling    | [8]      |
@@ -114,7 +125,9 @@ Remarks:
 - [13] Only present if device supports True Detect 3D
 - [14] Only present if device has voice reporting
 - [15] Only present if device has a mopping system. Possible values include `low`, `medium`, `high` and `veryhigh`
-- [16] Only present on Deebot X8 or newer.
+- [16] Only present on Deebot X8 or newer. The value is given in the scale of the device, which may end below 100; e.g. the Deebot X12S uses values up to 50, like its app.
+- [17] Only present on devices which report their map as outlines (e.g. Deebot X12S). Rooms are updated by polling, position and path of the robot as reported by the device.
+- [18] Only present on devices which report their map as outlines. Contains a JSON array with the ID, name, center and outline of each room. The ID is the letter to be used with the `spotArea` command, center and outline are given as `[x, y]` in percent of the width and height of the `current-map` image, e.g. `[{"id":"A","name":"Kitchen","center":[40.2,55.0],"outline":[[30.0,40.1],[50.5,40.1],[50.5,70.0],[30.0,70.0]]}]`.
 
 ## Command Channel Actions
 

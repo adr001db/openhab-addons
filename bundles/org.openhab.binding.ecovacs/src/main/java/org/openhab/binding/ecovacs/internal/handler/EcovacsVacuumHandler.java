@@ -14,6 +14,7 @@ package org.openhab.binding.ecovacs.internal.handler;
 
 import static org.openhab.binding.ecovacs.internal.EcovacsBindingConstants.*;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -73,6 +74,8 @@ import org.openhab.binding.ecovacs.internal.api.model.CleanLogRecord;
 import org.openhab.binding.ecovacs.internal.api.model.CleanMode;
 import org.openhab.binding.ecovacs.internal.api.model.Component;
 import org.openhab.binding.ecovacs.internal.api.model.DeviceCapability;
+import org.openhab.binding.ecovacs.internal.api.model.MapPositions;
+import org.openhab.binding.ecovacs.internal.api.model.MapTrace;
 import org.openhab.binding.ecovacs.internal.api.model.MoppingWaterAmount;
 import org.openhab.binding.ecovacs.internal.api.model.NetworkInfo;
 import org.openhab.binding.ecovacs.internal.api.model.SuctionPower;
@@ -135,6 +138,7 @@ public class EcovacsVacuumHandler extends BaseThingHandler implements EcovacsDev
     private @Nullable CleanMode lastCleanMode;
     private @Nullable CleanMode lastActiveCleanMode;
     private Optional<String> lastDownloadedCleanMapUrl = Optional.empty();
+    private final CurrentMap currentMap = new CurrentMap();
     private long lastSuccessfulPollTimestamp;
     private int lastDefaultCleaningPasses = 1;
     private String serialNumber = "<unset>";
@@ -222,17 +226,28 @@ public class EcovacsVacuumHandler extends BaseThingHandler implements EcovacsDev
 
     @Override
     public void initialize() {
+        Bridge bridge = getBridge();
+        if (bridge == null) {
+            logger.debug("Bridge unavailable while initializing Thing: {}", thing.getUID());
+            return;
+        }
         serialNumber = getConfigAs(EcovacsVacuumConfiguration.class).serialNumber;
         if (serialNumber.isEmpty()) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR,
-                    "@text/offline.config-error-no-serial");
+            updateStatus(ThingStatusDetail.COMMUNICATION_ERROR, "@text/offline.config-error-no-serial");
         } else {
             logger.debug("{}: Initializing handler", serialNumber);
-            updateStatus(ThingStatus.UNKNOWN);
+            if (bridge.getStatus() == ThingStatus.OFFLINE) {
+                updateStatus(ThingStatusDetail.BRIDGE_OFFLINE);
+            } else {
+                updateStatus(ThingStatus.UNKNOWN);
+            }
             initTask.setNamePrefix(serialNumber);
             reconnectTask.setNamePrefix(serialNumber);
             pollTask.setNamePrefix(serialNumber);
-            initTask.submit();
+
+            if (bridge.getStatus() == ThingStatus.ONLINE) {
+                initTask.submit();
+            }
         }
     }
 
@@ -283,7 +298,7 @@ public class EcovacsVacuumHandler extends BaseThingHandler implements EcovacsDev
             initTask.submit();
         } else if (bridgeStatusInfo.getStatus() == ThingStatus.OFFLINE) {
             teardown(false);
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.BRIDGE_OFFLINE);
+            updateStatus(ThingStatusDetail.BRIDGE_OFFLINE);
         }
     }
 
@@ -358,6 +373,18 @@ public class EcovacsVacuumHandler extends BaseThingHandler implements EcovacsDev
     }
 
     @Override
+    public void onMapPositionsUpdated(EcovacsDevice device, MapPositions positions) {
+        currentMap.setPositions(positions);
+        updateCurrentMapChannel();
+    }
+
+    @Override
+    public void onMapTraceUpdated(EcovacsDevice device, MapTrace trace) {
+        // the device reports its position as often as the trace, so the image is only updated with the position
+        currentMap.addTrace(trace);
+    }
+
+    @Override
     public void onEventStreamFailure(final EcovacsDevice device, Throwable error) {
         logger.debug("{}: Device connection failed, reconnecting", serialNumber, error);
         teardownAndScheduleReconnection();
@@ -386,7 +413,8 @@ public class EcovacsVacuumHandler extends BaseThingHandler implements EcovacsDev
     private void fetchInitialStateAndCommandValues(EcovacsDevice device)
             throws EcovacsApiException, InterruptedException {
         lastWasCharging = device.sendCommand(new GetChargeStateCommand()) == ChargeMode.CHARGING;
-        CleanMode mode = device.sendCommand(new GetCleanStateCommand());
+        CleanMode mode = device
+                .sendCommand(new GetCleanStateCommand(device.hasCapability(DeviceCapability.USES_WORK_STATE_QUERY)));
         if (mode.isActive()) {
             lastActiveCleanMode = mode;
         }
@@ -438,6 +466,10 @@ public class EcovacsVacuumHandler extends BaseThingHandler implements EcovacsDev
         if (!device.hasCapability(DeviceCapability.MAPPING)
                 || !device.hasCapability(DeviceCapability.EXTENDED_CLEAN_LOG_RECORD)) {
             hasChanges |= removeUnsupportedChannel(builder, CHANNEL_ID_LAST_CLEAN_MAP);
+        }
+        if (!device.hasCapability(DeviceCapability.MAP_OUTLINES)) {
+            hasChanges |= removeUnsupportedChannel(builder, CHANNEL_ID_CURRENT_MAP);
+            hasChanges |= removeUnsupportedChannel(builder, CHANNEL_ID_CURRENT_MAP_ROOMS);
         }
         if (!device.hasCapability(DeviceCapability.READ_NETWORK_INFO)) {
             hasChanges |= removeUnsupportedChannel(builder, CHANNEL_ID_WIFI_RSSI);
@@ -519,15 +551,27 @@ public class EcovacsVacuumHandler extends BaseThingHandler implements EcovacsDev
     }
 
     private void initDevice() {
-        final EcovacsApiHandler handler = getApiHandler();
+        Bridge bridge = getBridge();
+        if (bridge == null) {
+            logger.debug("Bridge unavailable for Thing: {}", thing.getUID());
+            return;
+        }
+        if (bridge.getStatus() != ThingStatus.ONLINE) {
+            if (bridge.getStatus() == ThingStatus.OFFLINE) {
+                updateStatus(ThingStatusDetail.BRIDGE_OFFLINE);
+            } else {
+                updateStatus(ThingStatus.UNKNOWN);
+            }
+            return;
+        }
+        final EcovacsApiHandler handler = (EcovacsApiHandler) bridge.getHandler();
         if (handler == null) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.BRIDGE_UNINITIALIZED);
+            updateStatus(ThingStatus.UNKNOWN);
             return;
         }
 
         try {
-            final EcovacsApi api = handler.createApiForDevice(serialNumber);
-            api.loginAndGetAccessToken();
+            final EcovacsApi api = handler.getApi();
             Optional<EcovacsDevice> deviceOpt = api.getDevices().stream()
                     .filter(d -> serialNumber.equals(d.getSerialNumber())).findFirst();
             if (deviceOpt.isPresent()) {
@@ -545,10 +589,10 @@ public class EcovacsVacuumHandler extends BaseThingHandler implements EcovacsDev
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (ConfigurationException e) {
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR, e.getRawMessage());
+            updateStatus(ThingStatusDetail.CONFIGURATION_ERROR, e.getRawMessage());
         } catch (EcovacsApiException e) {
             logger.debug("API Exception: {}", e.getMessage(), e);
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR, e.getMessage());
+            updateStatus(ThingStatusDetail.COMMUNICATION_ERROR, e.getMessage());
         }
     }
 
@@ -619,6 +663,28 @@ public class EcovacsVacuumHandler extends BaseThingHandler implements EcovacsDev
                 }
             }
 
+            boolean mapLinked = isLinked(CHANNEL_ID_CURRENT_MAP);
+            if (device.hasCapability(DeviceCapability.MAP_OUTLINES)
+                    && (mapLinked || isLinked(CHANNEL_ID_CURRENT_MAP_ROOMS))) {
+                try {
+                    currentMap.refreshLayout(device);
+                    String rooms = currentMap.describeRooms();
+                    if (rooms != null) {
+                        updateState(CHANNEL_ID_CURRENT_MAP_ROOMS, new StringType(rooms));
+                    }
+                    // the rooms don't depend on the positions and the trace, which are only needed for the image
+                    if (mapLinked) {
+                        currentMap.refreshPositions(device);
+                        updateCurrentMapChannel();
+                    }
+                } catch (EcovacsApiException e) {
+                    if (e.isAuthFailure) {
+                        throw e;
+                    }
+                    logger.debug("{}: Fetching the map failed", serialNumber, e);
+                }
+            }
+
             if (device.hasCapability(DeviceCapability.CLEAN_SPEED_CONTROL)) {
                 SuctionPower power = device.sendCommand(new GetSuctionPowerCommand());
                 updateState(CHANNEL_ID_SUCTION_POWER, new StringType(SUCTION_POWER_MAPPING.getMappedValue(power)));
@@ -681,6 +747,20 @@ public class EcovacsVacuumHandler extends BaseThingHandler implements EcovacsDev
             scheduleNextPoll(-1);
         });
         logger.debug("{}: Data polling completed", serialNumber);
+    }
+
+    private void updateCurrentMapChannel() {
+        if (!isLinked(CHANNEL_ID_CURRENT_MAP)) {
+            return;
+        }
+        try {
+            byte[] image = currentMap.render();
+            if (image != null) {
+                updateState(CHANNEL_ID_CURRENT_MAP, new RawType(image, "image/png"));
+            }
+        } catch (IOException e) {
+            logger.debug("{}: Rendering the map failed", serialNumber, e);
+        }
     }
 
     private void updateStateAndCommandChannels() {
@@ -823,19 +903,18 @@ public class EcovacsVacuumHandler extends BaseThingHandler implements EcovacsDev
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (EcovacsApiException e) {
-            logger.debug("{}: Failed communicating to device, reconnecting", serialNumber, e);
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR, e.getMessage());
+            updateStatus(ThingStatusDetail.COMMUNICATION_ERROR, e.getMessage());
             if (e.isAuthFailure) {
                 EcovacsApiHandler apiHandler = getApiHandler();
                 if (apiHandler != null) {
                     apiHandler.onLoginExpired();
                 }
-                // Drop our device instance to make sure we run a full init cycle,
-                // including an API re-login, on reconnection
-                device.disconnect(scheduler);
-                this.device = null;
+                // Drop our device instance to make sure we run a full init cycle on reconnection
+                teardown(false);
+            } else {
+                logger.debug("{}: Failed communicating to device, reconnecting", serialNumber, e);
+                teardownAndScheduleReconnection();
             }
-            teardownAndScheduleReconnection();
         }
     }
 

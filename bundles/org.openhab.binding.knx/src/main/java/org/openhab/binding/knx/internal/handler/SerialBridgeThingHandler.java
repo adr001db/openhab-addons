@@ -63,6 +63,7 @@ public class SerialBridgeThingHandler extends KNXBridgeBaseThingHandler {
                 config.useCemi(), serialPortManager, getCommandExtensionData(), openhabSecurity, this);
 
         updateStatus(ThingStatus.UNKNOWN);
+        warnIfGroupActionsEnabled();
         // delay actual initialization, allow for longer runtime of actual initialization
         initJob = scheduler.submit(this::initializeLater);
     }
@@ -90,7 +91,7 @@ public class SerialBridgeThingHandler extends KNXBridgeBaseThingHandler {
             if (message == null) {
                 message = e.getClass().getSimpleName();
             }
-            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR, "KNX security: " + message);
+            updateStatus(ThingStatusDetail.CONFIGURATION_ERROR, "KNX security: " + message);
             return;
         }
 

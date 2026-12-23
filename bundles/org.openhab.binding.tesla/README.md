@@ -1,7 +1,7 @@
 # Tesla Binding
 
 This binding integrates [Tesla Electrical Vehicles](https://www.tesla.com).
-The integration happens through the Tesla Owners Remote API.
+The integration happens through the [Tesla FleetAPI](https://developer.tesla.com/docs/fleet-api).
 
 ## Supported Things
 
@@ -40,6 +40,11 @@ Please note that we in general consider it dangerous to enter your credentials i
 - [Tesla Tokens (Android)](https://play.google.com/store/apps/details?id=net.leveugle.teslatokens)
 
 When using one of such apps, simply copy and paste the received refresh token into the account configuration.
+
+Tesla issues a new refresh token whenever the binding renews its access token, and a refresh token expires after a few months.
+The binding stores the new refresh token in the account configuration, so that it does not need to be entered again.
+For an account that is defined in a `.things` file, the new refresh token is only kept until openHAB restarts, and a refresh token that is taken from a variable is not replaced.
+In both cases, the configured refresh token has to be replaced before it expires.
 
 ## Thing Configuration Parameters
 
@@ -127,7 +132,9 @@ Additionally, these advanced channels are available (not all are available on al
 | chargervoltage           | Number:ElectricPotential | Charger Voltage             | Voltage (V) actually presented by the charger                                                                                                      |
 | chargingamps             | Number:ElectricCurrent   | Set Charging Amps           | Current (Ampere) to use for charging                                                                                                               |
 | driverfrontdoor          | Contact                  | Driver Front Door           | Indicates if the front door at the driver's side is open                                                                                           |
+| driverfrontwindow        | Contact                  | Driver Front Window         | Indicates if the front window at the driver's side is open                                                                                         |
 | driverreardoor           | Contact                  | Driver Rear Door            | Indicates if the rear door at the driver's side is open                                                                                            |
+| driverrearwindow         | Contact                  | Driver Rear Window          | Indicates if the rear window at the driver's side is open                                                                                          |
 | drivertemp               | Number:Temperature       | Driver Temperature          | Indicates the auto conditioning temperature set at the driver's side                                                                               |
 | eventstamp               | DateTime                 | Event Timestamp             | Timestamp of the last event received from the Tesla streaming service                                                                              |
 | estimatedbatteryrange    | Number:Length            | Estimated Battery Range     | Estimated battery range                                                                                                                            |
@@ -154,6 +161,7 @@ Additionally, these advanced channels are available (not all are available on al
 | maxcharges               | Number                   | Max Charges                 | Indicates the number of consecutive "Max Range Charges" performed by the vehicle                                                                   |
 | minavailabletemp         | Number:Temperature       | Minimum Temperature         | Indicates the minimal inside temperature of the vehicle                                                                                            |
 | maxavailabletemp         | Number:Temperature       | Maximum Temperature         | Indicates the maximum inside temperature of the vehicle                                                                                            |
+| minutestofullcharge      | Number:Time              | Minutes To Full Charge      | Number of minutes to fully charge the battery                                                                                                      |
 | mobileenabled            | Switch                   | Mobile Enabled              | Indicates whether the vehicle can be remotely controlled                                                                                           |
 | notenoughpower           | Switch                   | Not Enough Power            | Indicates if not enough power (ON) is available to heat the vehicle                                                                                |
 | notificationsenabled     | Switch                   | Notifications Enabled       | Not documented / To be defined                                                                                                                     |
@@ -162,7 +170,9 @@ Additionally, these advanced channels are available (not all are available on al
 | parsedcalendar           | Switch                   | Parsed Calendar Supported   | Not documented / To be defined                                                                                                                     |
 | passengertemp            | Number                   | Passenger Temperature       | Indicates the auto conditioning temperature set at the passenger's side                                                                            |
 | passengerfrontdoor       | Contact                  | Passenger Front Door        | Indicates if the front door at the passenger's side is opened                                                                                      |
+| passengerfrontwindow     | Contact                  | Passenger Front Window      | Indicates if the front window at the passenger's side is open                                                                                      |
 | passengerreardoor        | Contact                  | Passenger Rear Door         | Indicates if the rear door at the passenger's side is opened                                                                                       |
+| passengerrearwindow      | Contact                  | Passenger Rear Window       | Indicates if the rear window at the passenger's side is open                                                                                       |
 | power                    | Number                   | Power                       | Net kW flowing in (+) or out (-) of the battery                                                                                                    |
 | preconditioning          | Switch                   | Preconditioning             | Indicates if preconditioning is activated                                                                                                          |
 | range                    | Number                   | Range                       | Vehicle range - Not documented / To be defined                                                                                                     |
@@ -193,9 +203,15 @@ Additionally, these advanced channels are available (not all are available on al
 | sunroof                  | Dimmer                   | Sunroof                     | Indicates the opening state of the sunroof (0% closed, 100% fully open)                                                                            |
 | temperature              | Number:Temperature       | Temperature                 | Set the temperature of the autoconditioning system. The temperature for the driver and passenger will be synced.                                   |
 | timetofullcharge         | Number                   | Time To Full Charge         | Number of hours to fully charge the battery                                                                                                        |
+| tirepressurefrontleft    | Number:Pressure          | Tire Pressure Front Left    | Pressure of the front left tire                                                                                                                    |
+| tirepressurefrontright   | Number:Pressure          | Tire Pressure Front Right   | Pressure of the front right tire                                                                                                                   |
+| tirepressurerearleft     | Number:Pressure          | Tire Pressure Rear Left     | Pressure of the rear left tire                                                                                                                     |
+| tirepressurerearright    | Number:Pressure          | Tire Pressure Rear Right    | Pressure of the rear right tire                                                                                                                    |
+| tirepressurewarning      | Switch                   | Tire Pressure Warning       | Indicates if the vehicle reports a pressure warning for any tire                                                                                   |
 | tripcharging             | Switch                   | Trip Charging               | Not documented / To be defined                                                                                                                     |
 | usablebatterylevel       | Number                   | Usable Battery Level        | Indicates the % of battery that can be used for vehicle functions like driving                                                                     |
 | userchargeenablerequest  | String                   | User Charge Enable Request  | Not documented / To be defined                                                                                                                     |
+| userpresent              | Switch                   | User Present                | Indicates if a person is present in the vehicle                                                                                                    |
 | valetmode                | Switch                   | Valet Mode                  | Enable or disable Valet Mode                                                                                                                       |
 | valetpin                 | Switch                   | Valet PIN Required          | Indicates if a PIN code is required to disable valet mode                                                                                          |
 | wakeup                   | Switch                   | Wake Up                     | Wake up the vehicle from a (deep) sleep                                                                                                            |
