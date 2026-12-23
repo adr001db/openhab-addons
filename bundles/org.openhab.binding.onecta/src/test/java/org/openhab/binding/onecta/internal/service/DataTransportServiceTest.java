@@ -12,8 +12,7 @@
  */
 package org.openhab.binding.onecta.internal.service;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import java.io.IOException;
@@ -35,6 +34,8 @@ import org.openhab.binding.onecta.internal.api.dto.units.Units;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 /**
@@ -342,5 +343,36 @@ public class DataTransportServiceTest {
         dataTransportService.setSetpointLeavingWaterOffset(20f);
         verify(onectaConnectionClientMock, times(1)).setSetpointLeavingWaterOffset(UNITID, "2",
                 Enums.OperationMode.HEAT, 20f);
+    }
+
+    @Test
+    public void climateControlWithoutOperationModeTest() throws NoSuchFieldException, IllegalAccessException {
+        final String unitId = "1ce8c13f-5271-4343-ac9f-a1b2c3d4e5f6";
+        JsonObject unitJson = null;
+        for (int i = 0; i < rawData.size(); i++) {
+            JsonObject candidate = rawData.get(i).getAsJsonObject();
+            if (unitId.equals(candidate.get("_id").getAsString())) {
+                unitJson = candidate.deepCopy();
+            }
+        }
+        for (JsonElement managementPoint : Objects.requireNonNull(unitJson).getAsJsonArray("managementPoints")) {
+            managementPoint.getAsJsonObject().remove("operationMode");
+        }
+        Unit unitWithoutOperationMode = Objects.requireNonNull(new Gson().fromJson(unitJson, Unit.class));
+
+        dataTransportService = new DataTransportService(unitId, Enums.ManagementPoint.CLIMATECONTROL,
+                onectaConnectionClientMock);
+        when(onectaConnectionClientMock.getUnit(unitId)).thenReturn(unitWithoutOperationMode);
+        dataTransportService.refreshUnit();
+
+        assertEquals(true, dataTransportService.isAvailable());
+        assertNull(dataTransportService.getCurrentOperationMode());
+        assertNull(dataTransportService.getCurrentTemperatureSet());
+        assertNull(dataTransportService.getCurrentTemperatureSetMin());
+        assertNull(dataTransportService.getCurrentTemperatureSetMax());
+        assertNull(dataTransportService.getCurrentTemperatureSetStep());
+        assertDoesNotThrow(() -> dataTransportService.getCurrentFanspeed());
+        assertEquals((float) 24.0, dataTransportService.getIndoorTemperature());
+        assertEquals("Kantoor Jeanette", dataTransportService.getUnitName());
     }
 }

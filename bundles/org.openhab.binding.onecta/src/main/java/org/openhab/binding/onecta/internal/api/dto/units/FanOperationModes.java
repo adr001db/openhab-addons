@@ -26,15 +26,15 @@ public class FanOperationModes {
     private FanOnlyClass fanOnly;
 
     public FanOnlyClass getFanOperationMode(Enums.OperationMode operationMode) {
-        if (operationMode.equals(Enums.OperationMode.HEAT)) {
+        if (Enums.OperationMode.HEAT.equals(operationMode)) {
             return this.heating;
-        } else if (operationMode.equals(Enums.OperationMode.COLD)) {
+        } else if (Enums.OperationMode.COLD.equals(operationMode)) {
             return this.cooling;
-        } else if (operationMode.equals(Enums.OperationMode.AUTO)) {
+        } else if (Enums.OperationMode.AUTO.equals(operationMode)) {
             return this.auto;
-        } else if (operationMode.equals(Enums.OperationMode.FAN)) {
+        } else if (Enums.OperationMode.FAN.equals(operationMode)) {
             return this.fanOnly;
-        } else if (operationMode.equals(Enums.OperationMode.DEHUMIDIFIER)) {
+        } else if (Enums.OperationMode.DEHUMIDIFIER.equals(operationMode)) {
             return this.dry;
         } else
             return null;

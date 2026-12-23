@@ -69,9 +69,15 @@ public class DataTransportService {
         return getManagementPoint(this.managementPointType).getEmbeddedId();
     }
 
+    /**
+     * @return the current operation mode, or {@code null} if the management point does not report one
+     */
     public Enums.OperationMode getCurrentOperationMode() {
-        return Enums.OperationMode
-                .fromValue(getManagementPoint(this.managementPointType).getOperationMode().getValue());
+        return Optional.ofNullable(getManagementPoint(this.managementPointType)) //
+                .map(ManagementPoint::getOperationMode) //
+                .map(GatwaySubValueString::getValue) //
+                .map(Enums.OperationMode::fromValue) //
+                .orElse(null);
     }
 
     public Enums.SetpointMode getSetpointMode() {
