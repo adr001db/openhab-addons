@@ -16,7 +16,6 @@ import static org.openhab.binding.onecta.internal.constants.OnectaBridgeConstant
 
 import java.util.Collection;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -123,23 +122,29 @@ public class OnectaBridgeHandler extends BaseBridgeHandler {
             syncStatus();
         }
 
-        if (getThing().getStatus().equals(ThingStatus.ONLINE) || getThing().getStatus().equals(ThingStatus.UNKNOWN)) {
-            try {
-                onectaConnectionClient.refreshUnitsData();
-                updateStatus(ThingStatus.ONLINE);
+        try {
+            onectaConnectionClient.refreshUnitsData();
+        } catch (DaikinCommunicationException e) {
+            logger.debug("DaikinCommunicationException: {}", e.getMessage());
+            updateStatus(ThingStatus.UNKNOWN, ThingStatusDetail.COMMUNICATION_ERROR, e.getMessage());
+            return;
+        } catch (RuntimeException e) {
+            // must not escape, otherwise the scheduler silently stops polling
+            logger.warn("Unexpected error while refreshing the Onecta units: {}", e.getMessage());
+            logger.debug("Unexpected error while refreshing the Onecta units", e);
+            updateStatus(ThingStatus.UNKNOWN, ThingStatusDetail.COMMUNICATION_ERROR, e.getMessage());
+            return;
+        }
+        updateStatus(ThingStatus.ONLINE);
 
-                List<Thing> things = getThing().getThings();
-                for (Thing t : things) {
-                    if (t.isEnabled()) {
-                        ((AbstractOnectaHandler) Objects.requireNonNull(t.getHandler())).refreshDevice();
-                    }
+        for (Thing thing : getThing().getThings()) {
+            if (thing.isEnabled() && thing.getHandler() instanceof AbstractOnectaHandler handler) {
+                try {
+                    handler.refreshDevice();
+                } catch (RuntimeException e) {
+                    logger.warn("Failed to refresh {}: {}", thing.getUID(), e.getMessage());
+                    logger.debug("Failed to refresh {}", thing.getUID(), e);
                 }
-            } catch (DaikinCommunicationException e) {
-                logger.debug("DaikinCommunicationException: {}", e.getMessage());
-                updateStatus(ThingStatus.UNKNOWN, ThingStatusDetail.COMMUNICATION_ERROR, e.getMessage());
-            } catch (NullPointerException e) {
-                logger.debug("NullPointerException: {}", e.getMessage());
-                updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.HANDLER_MISSING_ERROR, e.getMessage());
             }
         }
     }

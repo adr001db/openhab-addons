@@ -12,6 +12,8 @@
  */
 package org.openhab.binding.onecta.internal.handler;
 
+import static org.junit.jupiter.api.Assertions.fail;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.openhab.binding.onecta.internal.constants.OnectaBridgeConstants.*;
 
@@ -31,7 +33,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.openhab.binding.onecta.internal.DummyThing;
 import org.openhab.binding.onecta.internal.OnectaConfiguration;
 import org.openhab.binding.onecta.internal.api.OnectaConnectionClient;
-import org.openhab.binding.onecta.internal.exception.DaikinCommunicationException;
 import org.openhab.core.config.core.Configuration;
 import org.openhab.core.thing.*;
 import org.openhab.core.thing.binding.ThingHandlerCallback;
@@ -92,22 +93,13 @@ public class OnectaBridgeHandlerTest {
     }
 
     @Test
-    public void pollDevicesOnlineTest() throws NoSuchMethodException, InvocationTargetException, IllegalAccessException,
-            DaikinCommunicationException, NoSuchFieldException {
-
-        Method privateMethod = OnectaBridgeHandler.class.getDeclaredMethod("pollDevices");
-        privateMethod.setAccessible(true);
-
-        List<Thing> things = new java.util.ArrayList<>(List.of());
-
-        things.add(new DummyThing(THING_TYPE_CLIMATECONTROL, onectaDeviceHandlerMock, ThingStatus.ONLINE));
-        things.add(new DummyThing(THING_TYPE_GATEWAY, onectaGatewayHandlerMock, ThingStatus.ONLINE));
-        things.add(new DummyThing(THING_TYPE_WATERTANK, onectaWaterTankHandlerMock, ThingStatus.ONLINE));
-
-        when(handler.getThing().getThings()).thenReturn(things);
-        when(handler.getThing().getStatus()).thenReturn(ThingStatus.ONLINE);
+    public void pollDevicesOnlineTest() throws Exception {
+        List<Thing> things = childThings(ThingStatus.ONLINE);
+        when(bridgeMock.getThings()).thenReturn(things);
+        lenient().when(bridgeMock.getStatus()).thenReturn(ThingStatus.ONLINE);
         when(onectaConnectionClientMock.isOnline()).thenReturn(true);
-        privateMethod.invoke(handler);
+
+        pollDevices();
 
         verify(onectaConnectionClientMock).refreshUnitsData();
         verify(onectaDeviceHandlerMock).refreshDevice();
@@ -116,30 +108,69 @@ public class OnectaBridgeHandlerTest {
     }
 
     @Test
-    public void pollDevicesOfflineTest() throws NoSuchMethodException, InvocationTargetException,
-            IllegalAccessException, DaikinCommunicationException, NoSuchFieldException {
-
-        Method privateMethod = OnectaBridgeHandler.class.getDeclaredMethod("pollDevices");
-        privateMethod.setAccessible(true);
-
-        when(handler.getThing().getStatus()).thenReturn(ThingStatus.OFFLINE);
+    public void pollDevicesRecoversWhenBridgeIsOffline() throws Exception {
+        List<Thing> things = childThings(ThingStatus.OFFLINE);
+        when(bridgeMock.getThings()).thenReturn(things);
+        lenient().when(bridgeMock.getStatus()).thenReturn(ThingStatus.OFFLINE);
         when(onectaConnectionClientMock.isOnline()).thenReturn(true);
 
-        List<Thing> things = new java.util.ArrayList<>(List.of());
+        pollDevices();
 
-        things.add(new DummyThing(THING_TYPE_CLIMATECONTROL, onectaDeviceHandlerMock, ThingStatus.OFFLINE));
-        things.add(new DummyThing(THING_TYPE_GATEWAY, onectaGatewayHandlerMock, ThingStatus.OFFLINE));
-        things.add(new DummyThing(THING_TYPE_WATERTANK, onectaWaterTankHandlerMock, ThingStatus.OFFLINE));
+        verify(onectaConnectionClientMock).refreshUnitsData();
+        verify(onectaDeviceHandlerMock).refreshDevice();
+        verify(callbackMock).statusUpdated(eq(bridgeMock), argThat(info -> info.getStatus() == ThingStatus.ONLINE));
+    }
 
-        handler.getThing();
+    @Test
+    public void pollDevicesContinuesAfterDeviceFailure() throws Exception {
+        List<Thing> things = childThings(ThingStatus.ONLINE);
+        when(bridgeMock.getThings()).thenReturn(things);
+        lenient().when(bridgeMock.getStatus()).thenReturn(ThingStatus.ONLINE);
+        when(onectaConnectionClientMock.isOnline()).thenReturn(true);
+        doThrow(new NullPointerException("operationMode is null")).when(onectaDeviceHandlerMock).refreshDevice();
 
-        privateMethod.invoke(handler);
+        pollDevices();
 
-        // verify(callbackMock).statusUpdated(eq(bridgeMock), argThat(arg ->
-        // arg.getStatus().equals(ThingStatus.OFFLINE)));
-        verify(onectaConnectionClientMock, times(0)).refreshUnitsData();
-        verify(onectaDeviceHandlerMock, times(0)).refreshDevice();
-        verify(onectaGatewayHandlerMock, times(0)).refreshDevice();
-        verify(onectaWaterTankHandlerMock, times(0)).refreshDevice();
+        verify(onectaGatewayHandlerMock).refreshDevice();
+        verify(onectaWaterTankHandlerMock).refreshDevice();
+        verify(callbackMock, never()).statusUpdated(eq(bridgeMock),
+                argThat(info -> info.getStatus() == ThingStatus.OFFLINE));
+    }
+
+    @Test
+    public void pollDevicesRecoversAfterUnexpectedException() throws Exception {
+        List<Thing> things = childThings(ThingStatus.ONLINE);
+        lenient().when(bridgeMock.getThings()).thenReturn(things);
+        lenient().when(bridgeMock.getStatus()).thenReturn(ThingStatus.ONLINE);
+        when(onectaConnectionClientMock.isOnline()).thenReturn(true);
+        doThrow(new IllegalStateException("Not a JSON Array")).doNothing().when(onectaConnectionClientMock)
+                .refreshUnitsData();
+
+        pollDevices();
+
+        verify(callbackMock).statusUpdated(eq(bridgeMock), argThat(info -> info.getStatus() == ThingStatus.UNKNOWN
+                && info.getStatusDetail() == ThingStatusDetail.COMMUNICATION_ERROR));
+        verify(onectaDeviceHandlerMock, never()).refreshDevice();
+
+        pollDevices();
+
+        verify(callbackMock).statusUpdated(eq(bridgeMock), argThat(info -> info.getStatus() == ThingStatus.ONLINE));
+        verify(onectaDeviceHandlerMock).refreshDevice();
+    }
+
+    private void pollDevices() throws Exception {
+        Method pollDevices = OnectaBridgeHandler.class.getDeclaredMethod("pollDevices");
+        pollDevices.setAccessible(true);
+        try {
+            pollDevices.invoke(handler);
+        } catch (InvocationTargetException e) {
+            fail("pollDevices must not throw, otherwise the polling job stops", e.getCause());
+        }
+    }
+
+    private List<Thing> childThings(ThingStatus status) {
+        return List.of(new DummyThing(THING_TYPE_CLIMATECONTROL, onectaDeviceHandlerMock, status),
+                new DummyThing(THING_TYPE_GATEWAY, onectaGatewayHandlerMock, status),
+                new DummyThing(THING_TYPE_WATERTANK, onectaWaterTankHandlerMock, status));
     }
 }

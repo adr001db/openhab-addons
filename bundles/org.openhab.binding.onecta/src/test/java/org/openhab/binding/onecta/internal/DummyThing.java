@@ -116,7 +116,7 @@ public class DummyThing implements Thing {
 
     @Override
     public ThingUID getUID() {
-        return new ThingUID("dummy");
+        return new ThingUID(thingTypeUID, "dummy");
     }
 
     @Override
