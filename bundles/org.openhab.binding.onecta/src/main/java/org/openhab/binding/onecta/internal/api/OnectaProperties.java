@@ -12,7 +12,6 @@
  */
 package org.openhab.binding.onecta.internal.api;
 
-import org.apache.commons.lang3.StringUtils;
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.openhab.binding.onecta.internal.api.dto.commands.CommandFloat;
 import org.openhab.binding.onecta.internal.api.dto.commands.CommandInteger;
@@ -49,7 +48,8 @@ public class OnectaProperties {
     private static final String COMMAND_SUBPATH_DEMAND_CONTROL_FIXED_VALUE = "/modes/fixed";
 
     public static String getBaseUrl(String unitId) {
-        return StringUtils.removeEnd(String.format(BASE_URL, unitId), "/");
+        String url = String.format(BASE_URL, unitId);
+        return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
     }
 
     public static String getUrlOnOff(String unitId, String embeddedId) {

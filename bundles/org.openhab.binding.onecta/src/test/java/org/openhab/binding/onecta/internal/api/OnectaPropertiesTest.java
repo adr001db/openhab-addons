@@ -29,6 +29,7 @@ public class OnectaPropertiesTest {
 
         assertEquals("https://api.onecta.daikineurope.com/v1/gateway-devices/1ce8c13f-5271-4343-ac9f-a1b2c3d4e5f6",
                 OnectaProperties.getBaseUrl(UNITID));
+        assertEquals("https://api.onecta.daikineurope.com/v1/gateway-devices", OnectaProperties.getBaseUrl(""));
 
         assertEquals(
                 "https://api.onecta.daikineurope.com/v1/gateway-devices/1ce8c13f-5271-4343-ac9f-a1b2c3d4e5f6/management-points/climateControl/characteristics/onOffMode",
