@@ -106,8 +106,7 @@ public class DeviceDiscoveryService extends AbstractThingHandlerDiscoveryService
     protected void thingDiscover(Unit unit) {
         List<String> discoveredThings = new ArrayList<>();
         String unitId = unit.getId();
-        String unitName = unit.findManagementPointsByType(ManagementPoint.CLIMATECONTROL.getValue()).getNameValue();
-        unitName = !unitName.isEmpty() ? unitName : unitId;
+        String unitName = getUnitName(unit);
 
         for (Map.Entry<ManagementPoint, ThingTypeUID> entry : discoveryMap.entrySet()) {
             ManagementPoint onectaManagementPoint = entry.getKey();
@@ -132,6 +131,26 @@ public class DeviceDiscoveryService extends AbstractThingHandlerDiscoveryService
         }
 
         thingHandler.getThing().setProperty(unitName + " (" + String.join(", ", discoveredThings) + ")", unitId);
+    }
+
+    /**
+     * Units without a climateControl management point, like the Daikin Home Hub, are named after the first
+     * management point that has a name.
+     */
+    private String getUnitName(Unit unit) {
+        String unitId = unit.getId();
+        var climateControl = unit.findManagementPointsByType(ManagementPoint.CLIMATECONTROL.getValue());
+        if (climateControl != null) {
+            String name = climateControl.getNameValue();
+            return name != null && !name.isEmpty() ? name : unitId;
+        }
+        for (var managementPoint : unit.getManagementPoints()) {
+            String name = managementPoint.getNameValue();
+            if (name != null && !name.isEmpty()) {
+                return name;
+            }
+        }
+        return unitId;
     }
 
     @Override
