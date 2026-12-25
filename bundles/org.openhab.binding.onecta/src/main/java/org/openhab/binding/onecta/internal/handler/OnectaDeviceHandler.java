@@ -24,6 +24,7 @@ import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.binding.onecta.internal.OnectaConfiguration;
 import org.openhab.binding.onecta.internal.api.Enums;
 import org.openhab.binding.onecta.internal.service.ChannelsRefreshDelay;
+import org.openhab.binding.onecta.internal.service.DataTranslationService;
 import org.openhab.binding.onecta.internal.service.DataTransportService;
 import org.openhab.binding.onecta.internal.type.TypeHandler;
 import org.openhab.core.library.types.*;
@@ -53,13 +54,17 @@ public class OnectaDeviceHandler extends AbstractOnectaHandler {
     private @Nullable ScheduledFuture<?> pollingJob;
 
     private final DataTransportService dataTransService;
+    private final DataTranslationService dataTranslationService;
     private @Nullable ChannelsRefreshDelay channelsRefreshDelay;
 
     public OnectaDeviceHandler(Thing thing, OnectaConfiguration onectaConfiguration) {
         super(thing);
+        setManagementPointType(Enums.ManagementPoint.CLIMATECONTROL);
+
         this.onectaConfiguration = onectaConfiguration;
         this.dataTransService = new DataTransportService(getUnitID(), Enums.ManagementPoint.CLIMATECONTROL,
                 onectaConfiguration.getOnectaConnectionClient());
+        this.dataTranslationService = new DataTranslationService(getUnitID(), Enums.ManagementPoint.CLIMATECONTROL);
     }
 
     @Override
@@ -291,7 +296,7 @@ public class OnectaDeviceHandler extends AbstractOnectaHandler {
     }
 
     private State getPowerOnOff() {
-        return TypeHandler.onOffType(dataTransService.getPowerOnOff());
+        return TypeHandler.onOffType(dataTranslationService.getPowerOnOff());
     }
 
     private State getPowerfulMode() {

@@ -16,6 +16,10 @@ import java.util.Objects;
 import java.util.Optional;
 
 import org.openhab.binding.onecta.internal.OnectaTranslationProvider;
+import org.openhab.binding.onecta.internal.api.Enums;
+import org.openhab.binding.onecta.internal.api.dto.units.GatwaySubValueString;
+import org.openhab.binding.onecta.internal.api.dto.units.ManagementPoint;
+import org.openhab.binding.onecta.internal.api.dto.units.Unit;
 import org.openhab.core.thing.Bridge;
 import org.openhab.core.thing.Thing;
 import org.openhab.core.thing.binding.BaseThingHandler;
@@ -28,11 +32,27 @@ import org.openhab.core.thing.binding.BridgeHandler;
  */
 public abstract class AbstractOnectaHandler extends BaseThingHandler {
 
+    private Enums.ManagementPoint managementPointType;
+
     public AbstractOnectaHandler(Thing thing) {
         super(thing);
     }
 
+    // ToDo hier moet nog iets mee
+    public void setManagementPointType(Enums.ManagementPoint managementPointType) {
+        this.managementPointType = managementPointType;
+    }
+
     public abstract void refreshDevice();
+
+    public Unit getUnitData() {
+        return getOnectaBridgeHandler().get().getUnitData(getUnitID());
+    }
+    /*
+     * public DataTransportService getDataTransportService() {
+     * return getOnectaBridgeHandler().get().getDataTransportService();
+     * }
+     */
 
     public String getUnitID() {
         return Optional.ofNullable(thing.getConfiguration().get("unitID")).orElse("").toString();
@@ -56,5 +76,16 @@ public abstract class AbstractOnectaHandler extends BaseThingHandler {
         }
 
         return Optional.of((OnectaBridgeHandler) handler);
+    }
+
+    public ManagementPoint getManagementPoint(Enums.ManagementPoint managementPoint) {
+        return getUnitData().findManagementPointsByType(managementPoint.getValue());
+    }
+
+    public String getPowerOnOffa() {
+        return Optional.ofNullable(getManagementPoint(managementPointType)) // .
+                .map(ManagementPoint::getOnOffMode) // .
+                .map(GatwaySubValueString::getValue) // .
+                .orElse(null);
     }
 }

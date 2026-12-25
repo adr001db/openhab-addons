@@ -45,6 +45,8 @@ import org.slf4j.LoggerFactory;
 public class OnectaBridgeHandler extends BaseBridgeHandler {
     private final Logger logger = LoggerFactory.getLogger(OnectaBridgeHandler.class);
 
+    public String iets = "iets";
+
     private @Nullable ScheduledFuture<?> pollingJob;
 
     private @Nullable DeviceDiscoveryService deviceDiscoveryService;
@@ -125,6 +127,10 @@ public class OnectaBridgeHandler extends BaseBridgeHandler {
         }
     }
 
+    public Unit getUnitData(String unitId) {
+        return onectaConnectionClient.getUnit(unitId);
+    }
+
     private void pollDevices() {
         logger.debug("pollDevices.");
 
@@ -138,6 +144,7 @@ public class OnectaBridgeHandler extends BaseBridgeHandler {
                 updateStatus(ThingStatus.ONLINE);
 
                 List<Thing> things = getThing().getThings();
+
                 for (Thing t : things) {
                     if (t.isEnabled()) {
                         ((AbstractOnectaHandler) Objects.requireNonNull(t.getHandler())).refreshDevice();
