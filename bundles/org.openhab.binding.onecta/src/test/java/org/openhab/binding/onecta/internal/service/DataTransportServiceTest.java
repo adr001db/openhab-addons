@@ -85,7 +85,7 @@ public class DataTransportServiceTest {
         assertEquals("off", dataTransportService.getPowerOnOff());
         assertEquals("off", dataTransportService.getPowerfulModeOnOff());
         assertEquals("off", dataTransportService.getEconoMode());
-        assertEquals("Kantoor Jeanette", dataTransportService.getUnitName());
+        assertEquals("Kantoor", dataTransportService.getUnitName());
         assertEquals((float) 20.0, dataTransportService.getCurrentTemperatureSet());
         assertEquals((float) 18.0, dataTransportService.getCurrentTemperatureSetMin());
         assertEquals((float) 32.0, dataTransportService.getCurrentTemperatureSetMax());
@@ -158,7 +158,7 @@ public class DataTransportServiceTest {
         assertEquals("0000000001234567", dataTransportService.getSerialNumber());
         assertEquals("DaikinAP33905", dataTransportService.getSsid());
         assertEquals("Europe/Amsterdam", dataTransportService.getTimeZone());
-        assertEquals("Goliath", dataTransportService.getWifiConectionSSid());
+        assertEquals("HomeWifi", dataTransportService.getWifiConectionSSid());
         assertEquals(-51, dataTransportService.getWifiConectionStrength());
         assertEquals("BRP069C4x", dataTransportService.getModelInfo());
     }
@@ -312,7 +312,7 @@ public class DataTransportServiceTest {
         assertNull(dataTransportService.getCurrentTemperatureSetStep());
         assertDoesNotThrow(() -> dataTransportService.getCurrentFanspeed());
         assertEquals((float) 24.0, dataTransportService.getIndoorTemperature());
-        assertEquals("Kantoor Jeanette", dataTransportService.getUnitName());
+        assertEquals("Kantoor", dataTransportService.getUnitName());
     }
 
     @Test

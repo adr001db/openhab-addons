@@ -13,6 +13,7 @@
 package org.openhab.binding.onecta.internal.api.dto.units;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Immutable snapshot of all units of an Onecta account.
@@ -23,7 +24,7 @@ public class Units {
     private final List<Unit> units;
 
     public Units(List<Unit> units) {
-        this.units = List.copyOf(units);
+        this.units = units.stream().filter(Objects::nonNull).toList();
     }
 
     public List<Unit> getAll() {
@@ -31,6 +32,6 @@ public class Units {
     }
 
     public Unit findById(String key) {
-        return units.stream().filter(unit -> key.equals(unit.getId().toString())).findFirst().orElse(null);
+        return units.stream().filter(unit -> key.equals(unit.getId())).findFirst().orElse(null);
     }
 }

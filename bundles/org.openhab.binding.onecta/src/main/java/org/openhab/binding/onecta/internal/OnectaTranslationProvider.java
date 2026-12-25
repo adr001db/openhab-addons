@@ -51,33 +51,8 @@ public class OnectaTranslationProvider {
      * @param arguments the arguments to be injected into the translation (each arg can be null)
      * @return the translated text (can be null or empty)
      */
-    public @NonNullByDefault String getText(String key, Object @Nullable... arguments) {
+    public String getText(String key, Object @Nullable... arguments) {
         String text = i18nProvider.getText(bundle, key, null, localeProvider.getLocale(), arguments);
         return text != null ? text : "";
-    }
-
-    /**
-     * Similar to {@link TranslationProvider#getText(Bundle, String, String, java.util.Locale, Object...)}.
-     * Pre-fills {@code Bundle} and {@code Locale} params to reduce boilerplate.
-     *
-     * @param key the key to be translated (can be empty)
-     * @param defaultText the default text to be used (can be null or empty)
-     * @param arguments the arguments to be injected into the translation (each arg can be null)
-     * @return the translated text or the default text (can be null or empty)
-     */
-    public @Nullable String getTextDefault(String key, @Nullable String defaultText, Object @Nullable... arguments) {
-        return i18nProvider.getText(bundle, key, defaultText, localeProvider.getLocale(), arguments);
-    }
-
-    /**
-     * Similar to {@link TranslationProvider#getText(Bundle, String, String, java.util.Locale)}.
-     * Pre-fills {@code Bundle} and {@code Locale} params to reduce boilerplate.
-     *
-     * @param key the key to be translated (can be empty)
-     * @param defaultText the default text to be used (can be null or empty)
-     * @return the translated text or the default text (can be null or empty)
-     */
-    public @Nullable String getTextDefault(String key, @Nullable String defaultText) {
-        return i18nProvider.getText(bundle, key, defaultText, localeProvider.getLocale());
     }
 }

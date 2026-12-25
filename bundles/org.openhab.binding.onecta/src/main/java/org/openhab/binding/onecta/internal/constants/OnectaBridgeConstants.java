@@ -12,9 +12,12 @@
  */
 package org.openhab.binding.onecta.internal.constants;
 
-import java.util.Set;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.Map;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
+import org.openhab.binding.onecta.internal.api.Enums.ManagementPoint;
 import org.openhab.core.thing.ThingTypeUID;
 
 /**
@@ -46,9 +49,10 @@ public class OnectaBridgeConstants {
     public static final ThingTypeUID THING_TYPE_GATEWAY = new ThingTypeUID(BINDING_ID, DEVICE_TYPE_GATEWAY);
     public static final ThingTypeUID THING_TYPE_WATERTANK = new ThingTypeUID(BINDING_ID, DEVICE_TYPE_WATERTANK);
 
-    // The supported thing types.
-    public static final Set<ThingTypeUID> SUPPORTED_THING_TYPES = Set.of(THING_TYPE_BRIDGE, THING_TYPE_CLIMATECONTROL,
-            THING_TYPE_WATERTANK, THING_TYPE_GATEWAY);
+    /** the things that represent the management points of a unit */
+    public static final Map<ManagementPoint, ThingTypeUID> DISCOVERABLE_THING_TYPES = Collections
+            .unmodifiableMap(new EnumMap<>(Map.of(ManagementPoint.CLIMATECONTROL, THING_TYPE_CLIMATECONTROL,
+                    ManagementPoint.GATEWAY, THING_TYPE_GATEWAY, ManagementPoint.WATERTANK, THING_TYPE_WATERTANK)));
 
     public static final String THIRD_PARTY_ENDPOINTS_BASENAME = "https://idp.onecta.daikineurope.com/v1/oidc";
 }

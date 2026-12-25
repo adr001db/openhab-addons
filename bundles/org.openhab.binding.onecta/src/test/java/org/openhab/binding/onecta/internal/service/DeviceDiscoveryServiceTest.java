@@ -23,6 +23,7 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -77,10 +78,13 @@ public class DeviceDiscoveryServiceTest {
                 StandardCharsets.UTF_8);
         units = JsonParser.parseString(json).getAsJsonArray();
 
-        when(bridgeHandlerMock.getThing()).thenReturn(bridgeMock);
-        when(bridgeMock.getUID()).thenReturn(BRIDGE_UID);
-        when(translationProviderMock.getText(eq("discovery.found.thing.inbox"), any(), any())).thenAnswer(
+        lenient().when(bridgeHandlerMock.getThing()).thenReturn(bridgeMock);
+        lenient().when(bridgeMock.getUID()).thenReturn(BRIDGE_UID);
+        lenient().when(translationProviderMock.getText(eq("discovery.found.thing.inbox"), any(), any())).thenAnswer(
                 invocation -> "Daikin Onecta " + invocation.getArgument(1) + " " + invocation.getArgument(2));
+
+        lenient().when(translationProviderMock.getText(startsWith("thing-type.")))
+                .thenAnswer(invocation -> invocation.<String> getArgument(0).split("\\.")[2]);
 
         discoveryService = new DeviceDiscoveryService(translationProviderMock);
         discoveryService.setThingHandler(bridgeHandlerMock);
@@ -133,7 +137,57 @@ public class DeviceDiscoveryServiceTest {
         DiscoveryResult result = discoveredResults()
                 .get(new ThingUID(THING_TYPE_CLIMATECONTROL, BRIDGE_UID, REGULAR_UNIT));
         assertNotNull(result);
-        assertEquals("Daikin Onecta climateControl Slaapkamer J & A", result.getLabel());
+        assertEquals("Daikin Onecta climate-control Slaapkamer & Bad", result.getLabel());
+    }
+
+    @Test
+    public void resultIsRepresentedByTheUnitId() {
+        when(bridgeHandlerMock.getUnits()).thenReturn(List.of(unit(REGULAR_UNIT)));
+
+        discoveryService.scan();
+
+        DiscoveryResult result = discoveredResults()
+                .get(new ThingUID(THING_TYPE_CLIMATECONTROL, BRIDGE_UID, REGULAR_UNIT));
+        assertNotNull(result);
+        assertEquals(CONFIG_PAR_UNITID, result.getRepresentationProperty());
+        assertEquals(Map.of(CONFIG_PAR_UNITID, REGULAR_UNIT), result.getProperties());
+        assertEquals(BRIDGE_UID, result.getBridgeUID());
+    }
+
+    @Test
+    public void unitWithoutIdDoesNotStopDiscovery() {
+        JsonObject unitWithoutId = findUnit(UNIT_WITHOUT_NAMES).deepCopy();
+        unitWithoutId.remove("id");
+        when(bridgeHandlerMock.getUnits()).thenReturn(
+                List.of(Objects.requireNonNull(new Gson().fromJson(unitWithoutId, Unit.class)), unit(REGULAR_UNIT)));
+
+        discoveryService.scan();
+
+        assertTrue(discoveredResults().containsKey(new ThingUID(THING_TYPE_CLIMATECONTROL, BRIDGE_UID, REGULAR_UNIT)));
+    }
+
+    @Test
+    public void backgroundDiscoveryFollowsThePolling() {
+        when(bridgeHandlerMock.getUnits()).thenReturn(List.of()).thenReturn(List.of(unit(REGULAR_UNIT)));
+        ArgumentCaptor<Runnable> listener = ArgumentCaptor.forClass(Runnable.class);
+
+        discoveryService.startBackgroundDiscovery();
+        verify(bridgeHandlerMock).setUnitsListener(listener.capture());
+        listener.getValue().run();
+
+        assertTrue(discoveredResults().containsKey(new ThingUID(THING_TYPE_CLIMATECONTROL, BRIDGE_UID, REGULAR_UNIT)));
+
+        listener.getValue().run();
+        verify(discoveryListenerMock, never()).thingRemoved(any(), any());
+
+        when(bridgeHandlerMock.getUnits()).thenReturn(List.of());
+        listener.getValue().run();
+        verify(discoveryListenerMock).thingRemoved(discoveryService,
+                new ThingUID(THING_TYPE_CLIMATECONTROL, BRIDGE_UID, REGULAR_UNIT));
+        verify(discoveryListenerMock, never()).removeOlderResults(any(), any(), any(), any());
+
+        discoveryService.stopBackgroundDiscovery();
+        verify(bridgeHandlerMock).setUnitsListener(null);
     }
 
     /**
@@ -170,7 +224,7 @@ public class DeviceDiscoveryServiceTest {
 
     private JsonObject findUnit(String unitId) {
         for (JsonElement unit : units) {
-            if (unitId.equals(unit.getAsJsonObject().get("_id").getAsString())) {
+            if (unitId.equals(unit.getAsJsonObject().get("id").getAsString())) {
                 return unit.getAsJsonObject();
             }
         }

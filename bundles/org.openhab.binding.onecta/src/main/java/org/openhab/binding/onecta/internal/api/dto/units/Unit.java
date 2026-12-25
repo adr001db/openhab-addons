@@ -13,7 +13,10 @@
 package org.openhab.binding.onecta.internal.api.dto.units;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
+
+import org.openhab.binding.onecta.internal.api.Enums;
 
 import com.google.gson.annotations.SerializedName;
 
@@ -53,7 +56,7 @@ public class Unit {
     }
 
     public List<ManagementPoint> getManagementPoints() {
-        return managementPoints;
+        return managementPoints == null ? List.of() : managementPoints;
     }
 
     public String getEmbeddedId() {
@@ -64,9 +67,22 @@ public class Unit {
         return timestamp;
     }
 
+    /**
+     * Units without a climateControl management point, like the Daikin Home Hub, are named after the first management
+     * point that has a name.
+     *
+     * @return the name of the unit, or its ID if it has none
+     */
+    public String getDisplayName() {
+        ManagementPoint climateControl = findManagementPointsByType(Enums.ManagementPoint.CLIMATECONTROL.getValue());
+        List<ManagementPoint> candidates = climateControl == null ? getManagementPoints() : List.of(climateControl);
+        return candidates.stream().filter(Objects::nonNull).map(ManagementPoint::getNameValue)
+                .filter(name -> name != null && !name.isEmpty()).findFirst().orElse(id);
+    }
+
     public ManagementPoint findManagementPointsByType(String key) {
-        return managementPoints.stream()
-                .filter(managementPoint -> key.equals(managementPoint.getManagementPointType().toString())).findFirst()
-                .orElse(null);
+        return getManagementPoints().stream().filter(
+                managementPoint -> managementPoint != null && key.equals(managementPoint.getManagementPointType()))
+                .findFirst().orElse(null);
     }
 }
