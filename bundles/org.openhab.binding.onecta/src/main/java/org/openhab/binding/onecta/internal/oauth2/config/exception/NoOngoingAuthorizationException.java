@@ -20,7 +20,7 @@ import org.eclipse.jdt.annotation.NonNullByDefault;
  * @author Björn Lange - Initial Contribution
  */
 @NonNullByDefault
-public class NoOngoingAuthorizationException extends RuntimeException {
+public class NoOngoingAuthorizationException extends Exception {
     private static final long serialVersionUID = 3074275827393542416L;
 
     public NoOngoingAuthorizationException(String message) {

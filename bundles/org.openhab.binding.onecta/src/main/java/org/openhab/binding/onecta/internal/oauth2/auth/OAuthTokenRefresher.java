@@ -13,8 +13,11 @@
 package org.openhab.binding.onecta.internal.oauth2.auth;
 
 import java.util.Optional;
+import java.util.function.Supplier;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
+import org.openhab.core.auth.client.oauth2.AccessTokenResponse;
+import org.openhab.core.auth.client.oauth2.OAuthClientService;
 
 /**
  * An {@link OAuthTokenRefresher} offers convenient access to OAuth 2 authentication related functionality,
@@ -35,7 +38,7 @@ public interface OAuthTokenRefresher {
      * @throws TransientOAuthException if the token cannot be refreshed for a temporary reason
      * @throws OAuthException if the token cannot be refreshed and the account has to be paired again
      */
-    void refreshToken(String serviceHandle);
+    void refreshToken(String serviceHandle) throws OAuthException;
 
     /**
      * Gets the currently stored access token from persistent storage. An expired token is refreshed.
@@ -45,7 +48,18 @@ public interface OAuthTokenRefresher {
      * @throws TransientOAuthException if the token cannot be obtained for a temporary reason
      * @throws OAuthException if the token cannot be refreshed and the account has to be paired again
      */
-    Optional<String> getAccessTokenFromStorage(String serviceHandle);
+    Optional<String> getAccessTokenFromStorage(String serviceHandle) throws OAuthException;
+
+    /**
+     * Stores the tokens of a new pairing. A running refresh of the former tokens is awaited, because it would overwrite
+     * the new ones otherwise.
+     *
+     * @param clientService The service of the account.
+     * @param tokenResponse The tokens to store.
+     * @throws OAuthException if the tokens cannot be stored
+     */
+    void importTokens(Supplier<OAuthClientService> clientService, AccessTokenResponse tokenResponse)
+            throws OAuthException;
 
     /**
      * Removes the tokens from persistent storage.

@@ -21,36 +21,30 @@ import java.util.Scanner;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.osgi.framework.BundleContext;
+import org.osgi.service.component.annotations.Activate;
+import org.osgi.service.component.annotations.Component;
 
 /**
  * Provides access to resource files for servlets.
  *
  * @author Björn Lange - Initial Contribution
  */
+@Component(service = ResourceLoader.class)
 @NonNullByDefault
 public final class ResourceLoader {
+    static final String BASE_PATH = "/org/openhab/binding/onecta/internal/config";
     private static final String BEGINNING_OF_INPUT = "\\A";
 
-    private final String basePath;
     private final BundleContext bundleContext;
 
     /**
      * Creates a new {@link ResourceLoader}.
      *
-     * @param basePath The base path to use for loading. A trailing {@code "/"} is removed.
      * @param bundleContext {@link BundleContext} to load from.
      */
-    public ResourceLoader(String basePath, BundleContext bundleContext) {
-        this.basePath = removeTrailingSlashes(basePath);
+    @Activate
+    public ResourceLoader(BundleContext bundleContext) {
         this.bundleContext = bundleContext;
-    }
-
-    private String removeTrailingSlashes(String value) {
-        String ret = value;
-        while (ret.endsWith("/")) {
-            ret = ret.substring(0, ret.length() - 1);
-        }
-        return ret;
     }
 
     /**
@@ -62,9 +56,9 @@ public final class ResourceLoader {
      * @throws IOException If an error occurs while opening a stream to the resource.
      */
     public InputStream openResource(String filename) throws IOException {
-        URL url = bundleContext.getBundle().getEntry(basePath + "/" + filename);
+        URL url = bundleContext.getBundle().getEntry(BASE_PATH + "/" + filename);
         if (url == null) {
-            throw new FileNotFoundException("Cannot find '" + filename + "' relative to '" + basePath + "'");
+            throw new FileNotFoundException("Cannot find '" + filename + "' relative to '" + BASE_PATH + "'");
         }
 
         return url.openStream();

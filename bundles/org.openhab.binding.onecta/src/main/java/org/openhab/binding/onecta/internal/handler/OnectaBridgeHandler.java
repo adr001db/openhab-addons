@@ -70,14 +70,32 @@ public class OnectaBridgeHandler extends BaseBridgeHandler {
         logger.debug("initialize.");
         updateStatus(ThingStatus.UNKNOWN);
 
-        pollingJob = scheduler.scheduleWithFixedDelay(this::pollDevices, 0,
-                Integer.parseInt(thing.getConfiguration().get(CONFIG_PAR_REFRESHINTERVAL).toString()),
-                TimeUnit.SECONDS);
+        startPolling();
     }
 
     @Override
     public void dispose() {
         logger.debug("Handler disposed.");
+        stopPolling();
+    }
+
+    /**
+     * Connects right after the account was paired, instead of waiting for the next poll.
+     */
+    public synchronized void onAccountPaired() {
+        if (pollingJob != null) {
+            stopPolling();
+            startPolling();
+        }
+    }
+
+    private synchronized void startPolling() {
+        pollingJob = scheduler.scheduleWithFixedDelay(this::pollDevices, 0,
+                Integer.parseInt(thing.getConfiguration().get(CONFIG_PAR_REFRESHINTERVAL).toString()),
+                TimeUnit.SECONDS);
+    }
+
+    private synchronized void stopPolling() {
         ScheduledFuture<?> pollingJob = this.pollingJob;
         if (pollingJob != null) {
             pollingJob.cancel(true);

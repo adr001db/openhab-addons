@@ -112,7 +112,7 @@ public class OnectaConnectionClientTest {
     }
 
     @Test
-    public void unitsAreEmptyBeforeTheFirstRefresh() {
+    public void unitsAreEmptyBeforeTheFirstRefresh() throws Exception {
         assertTrue(client.getUnits().getAll().isEmpty());
         assertNull(client.getUnit("1"));
     }
@@ -171,7 +171,7 @@ public class OnectaConnectionClientTest {
     }
 
     @Test
-    public void requestIsRepeatedOnlyOnceWhenTheTokenIsRejectedAgain() {
+    public void requestIsRepeatedOnlyOnceWhenTheTokenIsRejectedAgain() throws Exception {
         respondWith(401, "");
         respondWith(401, "");
 
@@ -183,7 +183,7 @@ public class OnectaConnectionClientTest {
 
     @ParameterizedTest
     @ValueSource(ints = { 400, 403, 429, 500 })
-    public void failedCommandIsReportedAndNotRepeated(int status) {
+    public void failedCommandIsReportedAndNotRepeated(int status) throws Exception {
         respondWith(status, "{\"message\":\"reason\"}");
 
         DaikinCommunicationException exception = assertThrows(DaikinCommunicationException.class,
@@ -210,7 +210,7 @@ public class OnectaConnectionClientTest {
     }
 
     @Test
-    public void connectionFailureDoesNotTriggerATokenRefresh() {
+    public void connectionFailureDoesNotTriggerATokenRefresh() throws Exception {
         server.stop(0);
 
         DaikinCommunicationException exception = assertThrows(DaikinCommunicationException.class,
@@ -244,7 +244,7 @@ public class OnectaConnectionClientTest {
     }
 
     @Test
-    public void unpairedAccountIsReportedWithoutARequest() {
+    public void unpairedAccountIsReportedWithoutARequest() throws Exception {
         when(tokenRefresher.getAccessTokenFromStorage(HANDLE_A)).thenReturn(Optional.empty());
 
         assertThrows(DaikinCommunicationForbiddenException.class, client::refreshUnitsData);
@@ -253,7 +253,7 @@ public class OnectaConnectionClientTest {
     }
 
     @Test
-    public void temporaryTokenFailureIsNotReportedAsMissingAuthorization() {
+    public void temporaryTokenFailureIsNotReportedAsMissingAuthorization() throws Exception {
         when(tokenRefresher.getAccessTokenFromStorage(HANDLE_A))
                 .thenThrow(new TransientOAuthException("offline", new IOException()));
 
@@ -264,7 +264,7 @@ public class OnectaConnectionClientTest {
     }
 
     @Test
-    public void rejectedRefreshTokenIsReportedAsMissingAuthorization() {
+    public void rejectedRefreshTokenIsReportedAsMissingAuthorization() throws Exception {
         respondWith(401, "");
         doThrow(new OAuthException("invalid_grant")).when(tokenRefresher).refreshToken(HANDLE_A);
 

@@ -20,7 +20,7 @@ import org.eclipse.jdt.annotation.NonNullByDefault;
  * @author Roland Edelhoff - Initial contribution
  */
 @NonNullByDefault
-public class OAuthException extends RuntimeException {
+public class OAuthException extends Exception {
     private static final long serialVersionUID = -1863609233382694104L;
 
     public OAuthException(final String message) {

@@ -40,11 +40,11 @@ public abstract class AbstractRedirectionServlet extends HttpServlet {
     protected void doGet(@Nullable HttpServletRequest request, @Nullable HttpServletResponse response)
             throws ServletException, IOException {
         if (response == null) {
-            logger.warn("Ignoring received request without response.");
+            logger.debug("Ignoring received request without response.");
             return;
         }
         if (request == null) {
-            logger.warn("Ignoring illegal request.");
+            logger.debug("Ignoring illegal request.");
             response.sendError(HttpServletResponse.SC_BAD_REQUEST);
             return;
         }

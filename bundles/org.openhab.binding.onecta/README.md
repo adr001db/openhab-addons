@@ -329,8 +329,7 @@ When this is the first time you pair an account, you will need to allow openHAB 
 ![Onecta Permissions](doc/onecta-permision.jpg)
 
 When everything worked, you are presented with a page stating that pairing was successful.
-The `account` thing goes `ONLINE` with the next poll, at the latest after the configured refresh interval.
-Disable and re-enable it to connect right away.
+The `account` thing connects right away and goes `ONLINE`.
 
 ![Pairing Successful](doc/pairing-success.jpg)
 

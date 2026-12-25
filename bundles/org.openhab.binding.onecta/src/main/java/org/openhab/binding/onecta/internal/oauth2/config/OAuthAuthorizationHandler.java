@@ -13,56 +13,51 @@
 package org.openhab.binding.onecta.internal.oauth2.config;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
+import org.openhab.binding.onecta.internal.oauth2.auth.OAuthException;
 import org.openhab.binding.onecta.internal.oauth2.config.exception.NoOngoingAuthorizationException;
-import org.openhab.binding.onecta.internal.oauth2.config.exception.OngoingAuthorizationException;
 
 /**
  * Handles OAuth 2 authorization processes.
  *
  * @author Björn Lange - Initial Contribution
+ * @author Christian Schreiner - Identify the authorizations by their state
  */
 @NonNullByDefault
 public interface OAuthAuthorizationHandler {
+
     /**
-     * Begins the authorization process after the user provided client ID and client secret.
+     * Begins the authorization process after the user provided client ID and client secret. An authorization of the
+     * same account that is still in progress is replaced. A previous successful authorization remains valid until the
+     * new one is completed.
      *
      * @param clientId Client ID.
      * @param clientSecret Client secret.
      * @param handle The service handle identifying the account to authorize.
-     * @throws OngoingAuthorizationException if there already is an ongoing authorization.
-     */
-    void beginAuthorization(String clientId, String clientSecret, String handle);
-
-    /**
-     * Creates the authorization URL for the ongoing authorization.
-     *
      * @param redirectUri The URI to which the user is redirected after a successful login. This should point to our own
      *            service.
      * @return The authorization URL to which the user is redirected for the log in.
-     * @throws NoOngoingAuthorizationException if there is no ongoing authorization.
-     * @throws OAuthException if the authorization URL cannot be determined. In this case the ongoing authorization is
-     *             cancelled.
+     * @throws OAuthException if the authorization URL cannot be determined.
      */
-    String getAuthorizationUrl(String redirectUri);
+    String beginAuthorization(String clientId, String clientSecret, String handle, String redirectUri)
+            throws OAuthException;
 
     /**
-     * Completes the authorization by extracting the authorization code from the given redirection URL, fetching the
-     * access token response and persisting it. After this method succeeded the access token can be read from the
-     * persistent storage.
+     * Completes the authorization by fetching the access token response and persisting it. After this method succeeded
+     * the access token can be read from the persistent storage.
      *
-     * @param redirectUrlWithParameters The URL the remote service redirected the user to. This is the URL our servlet
-     *            was called with.
-     * @throws NoOngoingAuthorizationException if there is no ongoing authorization.
-     * @throws OAuthException if the authorization failed. In this case the ongoing authorization is cancelled.
+     * @param authorizationCode The authorization code sent by the remote service.
+     * @param state The state sent by the remote service, which identifies the authorization.
+     * @return The service handle identifying the authorized account.
+     * @throws NoOngoingAuthorizationException if there is no such authorization in progress.
+     * @throws OAuthException if the authorization failed. In this case it is no longer in progress.
      */
-    void completeAuthorization(String redirectUrlWithParameters);
+    String completeAuthorization(String authorizationCode, String state)
+            throws NoOngoingAuthorizationException, OAuthException;
 
     /**
-     * Gets the access token from persistent storage.
+     * Ends an authorization that was rejected by the remote service.
      *
-     * @param handle The service handle for which the access token is requested.
-     * @return The access token.
-     * @throws OAuthException if the access token cannot be obtained.
+     * @param state The state sent by the remote service, which identifies the authorization.
      */
-    String getAccessToken(String handle);
+    void cancelAuthorization(String state);
 }

@@ -19,11 +19,16 @@ import java.util.stream.Collectors;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.openhab.binding.onecta.internal.constants.OnectaBridgeConstants;
-import org.openhab.core.config.discovery.inbox.Inbox;
 import org.openhab.core.thing.Thing;
 import org.openhab.core.thing.ThingRegistry;
 import org.openhab.core.thing.ThingStatus;
+import org.osgi.service.component.annotations.Activate;
+import org.osgi.service.component.annotations.Component;
+import org.osgi.service.component.annotations.Reference;
+import org.osgi.service.servlet.whiteboard.propertytypes.HttpWhiteboardServletName;
+import org.osgi.service.servlet.whiteboard.propertytypes.HttpWhiteboardServletPattern;
 
+import jakarta.servlet.Servlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -32,6 +37,9 @@ import jakarta.servlet.http.HttpServletResponse;
  *
  * @author Björn Lange - Initial Contribution
  */
+@Component(service = Servlet.class, immediate = true)
+@HttpWhiteboardServletName(ServletUtil.ROOT_PATH)
+@HttpWhiteboardServletPattern({ ServletUtil.ROOT_PATH, ServletUtil.ROOT_PATH + "/" })
 @NonNullByDefault
 public final class AccountOverviewServlet extends AbstractShowPageServlet {
     private static final long serialVersionUID = -4551210904923220429L;
@@ -42,19 +50,17 @@ public final class AccountOverviewServlet extends AbstractShowPageServlet {
     private static final String NO_SSL_WARNING_PLACEHOLDER = "<!-- NO SSL WARNING -->";
 
     private final ThingRegistry thingRegistry;
-    private final Inbox inbox;
 
     /**
      * Creates a new {@link AccountOverviewServlet}.
      *
      * @param resourceLoader Loader to use for resources.
      * @param thingRegistry openHAB thing registry.
-     * @param inbox openHAB inbox for discovery results.
      */
-    public AccountOverviewServlet(ResourceLoader resourceLoader, ThingRegistry thingRegistry, Inbox inbox) {
+    @Activate
+    public AccountOverviewServlet(@Reference ResourceLoader resourceLoader, @Reference ThingRegistry thingRegistry) {
         super(resourceLoader);
         this.thingRegistry = thingRegistry;
-        this.inbox = inbox;
     }
 
     @Override
@@ -76,7 +82,9 @@ public final class AccountOverviewServlet extends AbstractShowPageServlet {
     }
 
     private String renderNoBridges(String skeleton) {
-        return skeleton.replace(BRIDGES_TITLE_PLACEHOLDER, "There is no account paired at the moment.")
+        return skeleton
+                .replace(BRIDGES_TITLE_PLACEHOLDER,
+                        "There is no account yet. Create a Thing of the type Onecta Account first.")
                 .replace(BRIDGES_PLACEHOLDER, "");
     }
 
@@ -90,7 +98,7 @@ public final class AccountOverviewServlet extends AbstractShowPageServlet {
             index++;
         }
 
-        return skeleton.replace(BRIDGES_PLACEHOLDER, builder.toString());
+        return skeleton.replace(BRIDGES_TITLE_PLACEHOLDER, "Accounts").replace(BRIDGES_PLACEHOLDER, builder.toString());
     }
 
     private String renderBridge(Thing bridge, int index) {
@@ -128,8 +136,8 @@ public final class AccountOverviewServlet extends AbstractShowPageServlet {
 
     private String renderSslWarning(HttpServletRequest request, String skeleton) {
         if (!request.isSecure()) {
-            return skeleton.replace(NO_SSL_WARNING_PLACEHOLDER, "<div class=\"alert alert-danger\" role=\"alert\">\n"
-                    + "                    Warning: We strongly advice to proceed only with SSL enabled for a secure data exchange.\n"
+            return skeleton.replace(NO_SSL_WARNING_PLACEHOLDER, "<div class=\"alert\" role=\"alert\">\n"
+                    + "                    Warning: We strongly advise to proceed only with SSL enabled for a secure data exchange.\n"
                     + "                    See <a href=\"https://www.openhab.org/docs/installation/security.html\">Securing access to openHAB</a> for details.\n"
                     + "                </div>");
         } else {

@@ -189,6 +189,31 @@ public class OnectaBridgeHandlerTest {
     }
 
     @Test
+    public void pairingTriggersAPollWithoutWaitingForTheInterval() throws Exception {
+        lenient().when(bridgeMock.getThings()).thenReturn(List.of());
+        bridgeProperties.put(CONFIG_PAR_REFRESHINTERVAL, "3600");
+        thingConfiguration.setProperties(bridgeProperties);
+        handler.initialize();
+        verify(onectaConnectionClientMock, timeout(5000)).refreshUnitsData();
+
+        handler.onAccountPaired();
+
+        verify(onectaConnectionClientMock, timeout(5000).times(2)).refreshUnitsData();
+    }
+
+    @Test
+    public void pairingDoesNotRestartADisposedHandler() {
+        handler.initialize();
+        handler.dispose();
+        clearInvocations(bridgeMock);
+
+        handler.onAccountPaired();
+
+        // the refresh interval is read whenever the polling starts
+        verify(bridgeMock, never()).getConfiguration();
+    }
+
+    @Test
     public void removingTheBridgeRemovesItsTokens() {
         handler.handleRemoval();
 
