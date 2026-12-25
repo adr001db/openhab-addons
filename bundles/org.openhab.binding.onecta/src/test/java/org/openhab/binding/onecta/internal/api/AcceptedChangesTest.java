@@ -81,7 +81,7 @@ public class AcceptedChangesTest {
     private List<String> appliedAt(long polledAt) {
         applied.clear();
         acceptedChanges.applyTo(
-                new Units(List.of(Objects.requireNonNull(new Gson().fromJson("{\"_id\":\"1\"}", Unit.class)))),
+                new Units(List.of(Objects.requireNonNull(new Gson().fromJson("{\"id\":\"1\"}", Unit.class)))),
                 polledAt);
         return List.copyOf(applied);
     }

@@ -70,7 +70,11 @@ public class Enums {
         DEHUMIDIFIER("dry"),
         COLD("cooling"),
         HEAT("heating"),
-        FAN("fanOnly");
+        FAN("fanOnly"),
+        HUMIDIFIER("humidification"),
+        HEATDAY("heatingDay"),
+        HEATNIGHT("heatingNight"),
+        STANDBY("standby");
 
         private final String value;
 
@@ -91,7 +95,8 @@ public class Enums {
     public enum HeatupMode implements ApiValue {
         REHEATONLY("reheatOnly"),
         SCHEDULEONLY("scheduleOnly"),
-        REHEATSCHEDULE("reheatSchedule");
+        REHEATSCHEDULE("reheatSchedule"),
+        SCHEDULEDREHEAT("scheduledReheat");
 
         private final String value;
 
@@ -111,6 +116,8 @@ public class Enums {
 
     public enum SetpointMode implements ApiValue {
         WEATHERDEPENDENT("weatherDependent"),
+        WEATHERDEPENDENTHEATINGFIXEDCOOLING("weatherDependentHeatingFixedCooling"),
+        WEATHERDEPENDENTCOOLINGFIXEDHEATING("weatherDependentCoolingFixedHeating"),
         FIXED("fixed");
 
         private final String value;

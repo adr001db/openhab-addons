@@ -12,15 +12,12 @@
  */
 package org.openhab.binding.onecta.internal.type;
 
-import java.time.ZonedDateTime;
-
 import javax.measure.Quantity;
 import javax.measure.Unit;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.binding.onecta.internal.api.Enums;
-import org.openhab.core.library.types.DateTimeType;
 import org.openhab.core.library.types.OnOffType;
 import org.openhab.core.library.types.QuantityType;
 import org.openhab.core.library.types.StringType;
@@ -58,13 +55,6 @@ public class TypeHandler {
      */
     public static State temperature(@Nullable Number value) {
         return quantityType(value, SIUnits.CELSIUS);
-    }
-
-    public static State dateTimeType(@Nullable ZonedDateTime value) {
-        if (value == null) {
-            return UnDefType.UNDEF;
-        }
-        return new DateTimeType(value);
     }
 
     /**

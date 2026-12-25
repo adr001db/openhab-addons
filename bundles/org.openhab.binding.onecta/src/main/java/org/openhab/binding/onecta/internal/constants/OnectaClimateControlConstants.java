@@ -44,7 +44,6 @@ public class OnectaClimateControlConstants {
     public static final String CHANNEL_AC_HOLIDAYMODE = "basic#holiday-mode";
     public static final String CHANNEL_AC_SETPOINT_LEAVINGWATER_OFFSET = "basic#set-leaving-water-offset";
     public static final String CHANNEL_AC_SETPOINT_LEAVINGWATER_TEMP = "basic#set-leaving-water-temp";
-    public static final String CHANNEL_AC_TIMESTAMP = "basic#timestamp";
     public static final String CHANNEL_AC_ENERGY_COOLING_DAY = "consumption-data-cooling#energy-cooling-day-%s";
     public static final String CHANNEL_AC_ENERGY_COOLING_WEEK = "consumption-data-cooling#energy-cooling-week-%s";
     public static final String CHANNEL_AC_ENERGY_COOLING_MONTH = "consumption-data-cooling#energy-cooling-month-%s";

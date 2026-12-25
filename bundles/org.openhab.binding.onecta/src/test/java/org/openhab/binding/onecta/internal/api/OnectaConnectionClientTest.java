@@ -128,7 +128,7 @@ public class OnectaConnectionClientTest {
 
     @Test
     public void acceptedChangeIsKeptUntilOnectaReportsIt() throws Exception {
-        String unit = "[{\"_id\":\"1\",\"timestamp\":\"%s\",\"managementPoints\":[{\"managementPointType\":\"gateway\",\"onOffMode\":{\"value\":\"off\"}}]}]";
+        String unit = "[{\"id\":\"1\",\"managementPoints\":[{\"managementPointType\":\"gateway\",\"name\":{\"value\":\"%s\"},\"onOffMode\":{\"value\":\"off\"}}]}]";
         respondWith(200, unit.formatted("first"));
         respondWith(200, unit.formatted("second"));
         respondWith(200, unit.formatted("third"));
@@ -136,20 +136,20 @@ public class OnectaConnectionClientTest {
 
         client.applyAcceptedChange("1", Duration.ofSeconds(15),
                 changed -> changed.findManagementPointsByType("gateway").getOnOffMode().setValue("on"));
-        assertEquals("first on", timestampAndPower());
+        assertEquals("first on", nameAndPower());
 
         nanoTime.addAndGet(TimeUnit.SECONDS.toNanos(14));
         client.refreshUnitsData();
-        assertEquals("second on", timestampAndPower());
+        assertEquals("second on", nameAndPower());
 
         nanoTime.addAndGet(TimeUnit.SECONDS.toNanos(1));
         client.refreshUnitsData();
-        assertEquals("third off", timestampAndPower());
+        assertEquals("third off", nameAndPower());
     }
 
-    private String timestampAndPower() {
+    private String nameAndPower() {
         Unit unit = Objects.requireNonNull(client.getUnit("1"));
-        return unit.getTimestamp() + " " + unit.findManagementPointsByType("gateway").getOnOffMode().getValue();
+        return unit.getDisplayName() + " " + unit.findManagementPointsByType("gateway").getOnOffMode().getValue();
     }
 
     @Test
@@ -189,8 +189,8 @@ public class OnectaConnectionClientTest {
     public void clientsOfDifferentAccountsDoNotShareTokensOrUnits() throws Exception {
         OnectaConnectionClient otherClient = new OnectaConnectionClient(httpClientMock, tokenRefresher, HANDLE_B);
         when(tokenRefresher.getAccessTokenFromStorage(HANDLE_B)).thenReturn(Optional.of("tokenB"));
-        respondWith(200, "[{\"_id\":\"1\"}]");
-        respondWith(200, "[{\"_id\":\"2\"}]");
+        respondWith(200, "[{\"id\":\"1\"}]");
+        respondWith(200, "[{\"id\":\"2\"}]");
 
         client.refreshUnitsData();
         otherClient.refreshUnitsData();
@@ -202,8 +202,8 @@ public class OnectaConnectionClientTest {
 
     @Test
     public void refreshReplacesTheSnapshotAndKeepsTheOldOneIntact() throws Exception {
-        respondWith(200, "[{\"_id\":\"1\"},{\"_id\":\"2\"}]");
-        respondWith(200, "[{\"_id\":\"3\"}]");
+        respondWith(200, "[{\"id\":\"1\"},{\"id\":\"2\"}]");
+        respondWith(200, "[{\"id\":\"3\"}]");
 
         client.refreshUnitsData();
         List<Unit> oldSnapshot = client.getUnits().getAll();
@@ -216,7 +216,7 @@ public class OnectaConnectionClientTest {
     @ParameterizedTest
     @ValueSource(strings = { "", "{\"message\":\"no array\"}", "no json" })
     public void unitsAreKeptWhenTheResponseIsInvalid(String invalidResponse) throws Exception {
-        respondWith(200, "[{\"_id\":\"1\"}]");
+        respondWith(200, "[{\"id\":\"1\"}]");
         respondWith(200, invalidResponse);
 
         client.refreshUnitsData();
@@ -229,7 +229,7 @@ public class OnectaConnectionClientTest {
     public void rejectedTokenIsRefreshedAndTheRequestIsRepeated() throws Exception {
         when(tokenRefresher.getAccessTokenFromStorage(HANDLE_A)).thenReturn(Optional.of("old"), Optional.of("new"));
         respondWith(401, "");
-        respondWith(200, "[{\"_id\":\"1\"}]");
+        respondWith(200, "[{\"id\":\"1\"}]");
 
         client.refreshUnitsData();
 
@@ -278,7 +278,7 @@ public class OnectaConnectionClientTest {
     @Test
     public void noRequestIsSentUntilTheRateLimitAllowsIt() throws Exception {
         responses.add(new ServerResponse(429, "", "120"));
-        respondWith(200, "[{\"_id\":\"1\"}]");
+        respondWith(200, "[{\"id\":\"1\"}]");
 
         assertEquals(2, assertThrows(DaikinRateLimitException.class, client::refreshUnitsData).getRetryAfterMinutes());
         nanoTime.addAndGet(TimeUnit.SECONDS.toNanos(119));
@@ -310,10 +310,26 @@ public class OnectaConnectionClientTest {
     @Test
     public void resetRateLimitAllowsRequestsImmediately() throws Exception {
         responses.add(new ServerResponse(429, "", "3600"));
-        respondWith(200, "[{\"_id\":\"1\"}]");
+        respondWith(200, "[{\"id\":\"1\"}]");
         assertThrows(DaikinRateLimitException.class, client::refreshUnitsData);
 
         client.resetRateLimit();
+        client.refreshUnitsData();
+
+        assertEquals(List.of("1"), unitIds(client));
+    }
+
+    @Test
+    public void rateLimitOfAFormerApplicationDoesNotBlockTheNewOne() throws Exception {
+        when(tokenRefresher.getAccessTokenFromStorage(HANDLE_A)).thenAnswer(invocation -> {
+            // the account is paired with another application while the request is running
+            client.resetRateLimit();
+            return Optional.of("former token");
+        }).thenReturn(Optional.of("new token"));
+        responses.add(new ServerResponse(429, "", "86400"));
+        respondWith(200, "[{\"id\":\"1\"}]");
+
+        assertThrows(DaikinRateLimitException.class, client::refreshUnitsData);
         client.refreshUnitsData();
 
         assertEquals(List.of("1"), unitIds(client));
@@ -368,8 +384,8 @@ public class OnectaConnectionClientTest {
 
     @Test
     public void nextPollWaitsForTheRunningOne() throws Exception {
-        respondWith(200, "[{\"_id\":\"1\"}]");
-        respondWith(200, "[{\"_id\":\"2\"}]");
+        respondWith(200, "[{\"id\":\"1\"}]");
+        respondWith(200, "[{\"id\":\"2\"}]");
         Thread nextPoll = new Thread(() -> assertDoesNotThrow(client::refreshUnitsData));
         AtomicBoolean waited = new AtomicBoolean();
         when(tokenRefresher.getAccessTokenFromStorage(HANDLE_A)).thenAnswer(invocation -> {

@@ -84,8 +84,7 @@ public class OnectaDeviceHandler extends AbstractOnectaHandler {
         consumer.accept(CHANNEL_OUTDOOR_TEMP, temperature(data.getOutdoorTemperature()));
         consumer.accept(CHANNEL_LEAVINGWATER_TEMP, temperature(data.getLeavingWaterTemperature()));
         consumer.accept(CHANNEL_INDOOR_HUMIDITY, quantityType(data.getIndoorHumidity(), Units.PERCENT));
-        consumer.accept(CHANNEL_AC_HOLIDAYMODE, onOffType(data.getHolidayMode()));
-        consumer.accept(CHANNEL_AC_TIMESTAMP, dateTimeType(data.getTimeStamp()));
+        consumer.accept(CHANNEL_AC_HOLIDAYMODE, onOffType(data.getIsHolidayModeActive()));
 
         readConsumption(consumer, CHANNEL_AC_ENERGY_COOLING_DAY, PERIODS, data.getConsumptionCoolingDay());
         readConsumption(consumer, CHANNEL_AC_ENERGY_COOLING_WEEK, DAYS, data.getConsumptionCoolingWeek());

@@ -128,7 +128,7 @@ public abstract class AbstractHandlerTest {
         try {
             for (JsonElement unit : JsonParser
                     .parseString(Files.readString(Path.of("src/test/resources/aircoUnits.json"))).getAsJsonArray()) {
-                if (unitId.equals(unit.getAsJsonObject().get("_id").getAsString())) {
+                if (unitId.equals(unit.getAsJsonObject().get("id").getAsString())) {
                     return unit.getAsJsonObject();
                 }
             }
@@ -153,7 +153,7 @@ public abstract class AbstractHandlerTest {
      * Sets the data returned by the next poll.
      */
     protected void unitReports(JsonObject unit) {
-        String unitId = unit.get("_id").getAsString();
+        String unitId = unit.get("id").getAsString();
         lenient().when(connectionClient.getUnit(unitId))
                 .thenReturn(Objects.requireNonNull(new Gson().fromJson(unit, Unit.class)));
     }

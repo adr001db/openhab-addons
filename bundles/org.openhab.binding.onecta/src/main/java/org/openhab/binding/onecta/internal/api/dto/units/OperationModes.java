@@ -21,6 +21,8 @@ public class OperationModes {
     private OperationModeSettings heating;
     private OperationModeSettings cooling;
     private OperationModeSettings auto;
+    private OperationModeSettings heatingDay;
+    private OperationModeSettings heatingNight;
 
     public OperationModeSettings getOperationMode(Enums.OperationMode operationMode) {
         if (Enums.OperationMode.HEAT.equals(operationMode)) {
@@ -29,6 +31,10 @@ public class OperationModes {
             return this.cooling;
         } else if (Enums.OperationMode.AUTO.equals(operationMode)) {
             return this.auto;
+        } else if (Enums.OperationMode.HEATDAY.equals(operationMode)) {
+            return this.heatingDay;
+        } else if (Enums.OperationMode.HEATNIGHT.equals(operationMode)) {
+            return this.heatingNight;
         }
         return null;
     }

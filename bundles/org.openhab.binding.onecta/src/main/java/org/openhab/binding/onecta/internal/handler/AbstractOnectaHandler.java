@@ -354,8 +354,13 @@ public abstract class AbstractOnectaHandler extends BaseThingHandler {
         if (weekly == null || weekly.length <= 7 + day) {
             return UnDefType.UNDEF;
         }
-        return TypeHandler.quantityType(day == 0 && isFirstPeriodOfDay(dateTime) ? Float.valueOf(0) : weekly[7 + day],
-                Units.KILOWATT_HOUR);
+        Float consumption = weekly[7 + day];
+        // the days to come are null
+        boolean isFormerWeek = day == 0
+                && Arrays.stream(weekly, 8, weekly.length).anyMatch(laterDay -> laterDay != null);
+        return TypeHandler
+                .quantityType(isBeforeFirstUpdateOfDay(dateTime, consumption == null || isFormerWeek) ? Float.valueOf(0)
+                        : consumption, Units.KILOWATT_HOUR);
     }
 
     /**
@@ -368,7 +373,10 @@ public abstract class AbstractOnectaHandler extends BaseThingHandler {
         }
         double total = 0;
         ZonedDateTime dateTime = receivedAt.atZone(timeZoneProvider.getTimeZone());
-        if (dateTime.getDayOfYear() > 1 || !isFirstPeriodOfDay(dateTime)) {
+        // the months to come are 0 or null
+        boolean isFormerYear = Arrays.stream(monthly, 13, 24)
+                .anyMatch(laterMonth -> laterMonth != null && laterMonth > 0);
+        if (dateTime.getDayOfYear() > 1 || !isBeforeFirstUpdateOfDay(dateTime, isFormerYear)) {
             for (int i = 12; i < 24; i++) {
                 Float consumption = monthly[i];
                 if (consumption != null) {
@@ -380,11 +388,14 @@ public abstract class AbstractOnectaHandler extends BaseThingHandler {
     }
 
     /**
-     * Onecta records the consumption in periods of two hours. Until the first one is complete, there is no consumption
-     * of the day. On the first day of a week or year, the values may still be those of the former one.
+     * Onecta records the consumption in periods of two hours and publishes the first one between 02:00 and 04:00. Until
+     * then, there is no consumption of the day. On the first day of a week or year, the values may still be those of
+     * the former one.
+     *
+     * @param isOutdated whether the values do not contain the current day yet
      */
-    private static boolean isFirstPeriodOfDay(ZonedDateTime dateTime) {
-        return dateTime.getHour() < 2;
+    private static boolean isBeforeFirstUpdateOfDay(ZonedDateTime dateTime, boolean isOutdated) {
+        return dateTime.getHour() < 4 && isOutdated;
     }
 
     /**

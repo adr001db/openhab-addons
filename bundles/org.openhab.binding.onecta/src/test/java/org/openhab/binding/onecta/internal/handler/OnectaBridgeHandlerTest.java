@@ -216,7 +216,7 @@ public class OnectaBridgeHandlerTest {
         handler = new OnectaBridgeHandler(bridge, onectaConnectionClientMock);
         handler.setCallback(callbackMock);
         when(onectaConnectionClientMock.getUnits()).thenReturn(new Units(List.of(unit("""
-                {"_id":"1","managementPoints":[
+                {"id":"1","managementPoints":[
                   {"managementPointType":"gateway","name":{"value":"Gateway"}},
                   {"managementPointType":"climateControl","name":{"value":"Kitchen"}}]}"""), unit("{}"))));
 

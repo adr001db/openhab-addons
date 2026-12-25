@@ -14,8 +14,6 @@ package org.openhab.binding.onecta.internal.service;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZonedDateTime;
-import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -42,7 +40,6 @@ import org.openhab.binding.onecta.internal.api.dto.units.FanSpeedFixed;
 import org.openhab.binding.onecta.internal.api.dto.units.GatewaySubValueBoolean;
 import org.openhab.binding.onecta.internal.api.dto.units.GatewaySubValueInteger;
 import org.openhab.binding.onecta.internal.api.dto.units.GatewaySubValueString;
-import org.openhab.binding.onecta.internal.api.dto.units.HolidayMode;
 import org.openhab.binding.onecta.internal.api.dto.units.ManagementPoint;
 import org.openhab.binding.onecta.internal.api.dto.units.NumericValue;
 import org.openhab.binding.onecta.internal.api.dto.units.OperationModeSettings;
@@ -591,20 +588,6 @@ public class DataTransportService {
                 .map(NumericValue::getValue).orElse(null);
     }
 
-    public @Nullable ZonedDateTime getTimeStamp() {
-        Unit unit = this.unit;
-        String timestamp = unit == null ? null : unit.getTimestamp();
-        if (timestamp == null) {
-            return null;
-        }
-        try {
-            return ZonedDateTime.parse(timestamp);
-        } catch (DateTimeParseException e) {
-            logger.debug("Unit {} reports the invalid timestamp \"{}\"", unitId, timestamp);
-            return null;
-        }
-    }
-
     public @Nullable Number getOutdoorTemperature() {
         return Optional.ofNullable(getManagementPoint(Enums.ManagementPoint.CLIMATECONTROL))//
                 .map(ManagementPoint::getSensoryData)//
@@ -625,13 +608,6 @@ public class DataTransportService {
         requireSettable(ManagementPoint::getStreamerMode, value.getValue(), "streamer");
         getConnectionClient().setStreamerMode(unitId, getEmbeddedId(), value);
         applyAcceptedValue(ManagementPoint::getStreamerMode, value.getValue());
-    }
-
-    public @Nullable Boolean getHolidayMode() {
-        return Optional.ofNullable(getManagementPoint(this.managementPointType))//
-                .map(ManagementPoint::getHolidayMode)//
-                .map(HolidayMode::getValue)//
-                .orElse(null);
     }
 
     public @Nullable Boolean getIsHolidayModeActive() {

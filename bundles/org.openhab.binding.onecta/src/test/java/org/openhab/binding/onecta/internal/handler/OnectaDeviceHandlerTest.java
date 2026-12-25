@@ -21,6 +21,7 @@ import static org.openhab.binding.onecta.internal.constants.OnectaClimateControl
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
@@ -33,7 +34,6 @@ import org.openhab.binding.onecta.internal.api.Enums;
 import org.openhab.binding.onecta.internal.exception.DaikinCommandRejectedException;
 import org.openhab.binding.onecta.internal.exception.DaikinCommunicationException;
 import org.openhab.binding.onecta.internal.exception.DaikinRateLimitException;
-import org.openhab.core.library.types.DateTimeType;
 import org.openhab.core.library.types.DecimalType;
 import org.openhab.core.library.types.OnOffType;
 import org.openhab.core.library.types.QuantityType;
@@ -62,7 +62,7 @@ public class OnectaDeviceHandlerTest extends AbstractHandlerTest {
     private OnectaDeviceHandler createInitializedHandler(JsonObject unit) {
         unitReports(unit);
         OnectaDeviceHandler handler = createHandler(THING_TYPE_CLIMATECONTROL, OnectaDeviceHandler::new,
-                unit.get("_id").getAsString());
+                unit.get("id").getAsString());
         handler.initialize();
         return handler;
     }
@@ -106,7 +106,6 @@ public class OnectaDeviceHandlerTest extends AbstractHandlerTest {
         assertEquals(new StringType("VERTICAL"), states.get(CHANNEL_AC_FANMOVEMENT));
         assertEquals(UnDefType.UNDEF, states.get(CHANNEL_AC_FANMOVEMENT_HOR));
         assertEquals(new StringType("SWING"), states.get(CHANNEL_AC_FANMOVEMENT_VER));
-        assertEquals(new DateTimeType("2023-07-30T08:31:10.853Z"), states.get(CHANNEL_AC_TIMESTAMP));
         assertEquals("Kantoor", thing.getProperties().get("name"));
     }
 
@@ -141,15 +140,13 @@ public class OnectaDeviceHandlerTest extends AbstractHandlerTest {
     public void incompleteDataDoesNotAffectOtherChannels() {
         JsonObject unit = readUnit(UNIT_VERTICAL_SWING);
         unit.addProperty("id", "not a UUID");
-        unit.addProperty("timestamp", "");
         unit.getAsJsonArray("managementPoints").set(0, new JsonObject());
-        managementPoint(unit, CLIMATE_CONTROL).add("holidayMode", new JsonObject());
+        managementPoint(unit, CLIMATE_CONTROL).add("isHolidayModeActive", new JsonObject());
 
         createInitializedHandler(unit);
 
         var states = updatedStates();
         assertEquals(ThingStatus.ONLINE, lastStatus());
-        assertEquals(UnDefType.UNDEF, states.get(CHANNEL_AC_TIMESTAMP));
         assertEquals(UnDefType.UNDEF, states.get(CHANNEL_AC_HOLIDAYMODE));
         assertEquals(new QuantityType<>("20 °C"), states.get(CHANNEL_AC_TEMP));
     }
@@ -387,6 +384,28 @@ public class OnectaDeviceHandlerTest extends AbstractHandlerTest {
         verify(connectionClient).setPowerOnOff(any(), any(), any());
     }
 
+    /**
+     * The gas boiler has separate setpoints for day and night.
+     */
+    @ParameterizedTest
+    @CsvSource({ "heatingDay, HEATDAY, 21 °C", "heatingNight, HEATNIGHT, 17 °C" })
+    public void setpointOfTheGasBoilerDependsOnTheTimeOfDay(String mode, String expectedMode, String expectedSetpoint) {
+        JsonObject unit = unitWithOperationMode(UNIT_VERTICAL_SWING, mode);
+        JsonObject operationModes = managementPoint(unit, CLIMATE_CONTROL).getAsJsonObject("temperatureControl")
+                .getAsJsonObject("value").getAsJsonObject("operationModes");
+        for (String operationMode : List.of("heatingDay", "heatingNight")) {
+            JsonObject settings = operationModes.getAsJsonObject("heating").deepCopy();
+            settings.getAsJsonObject("setpoints").getAsJsonObject("roomTemperature").addProperty("value",
+                    "heatingDay".equals(operationMode) ? 21 : 17);
+            operationModes.add(operationMode, settings);
+        }
+
+        createInitializedHandler(unit);
+
+        assertEquals(new StringType(expectedMode), updatedStates().get(CHANNEL_AC_OPERATIONMODE));
+        assertEquals(new QuantityType<>(expectedSetpoint), updatedStates().get(CHANNEL_AC_TEMP));
+    }
+
     @Test
     public void unsupportedOperationModeIsRejected() throws Exception {
         OnectaDeviceHandler handler = createHandlerForUnit(UNIT_HEAT_PUMP);
@@ -477,6 +496,19 @@ public class OnectaDeviceHandlerTest extends AbstractHandlerTest {
         verifyNoInteractions(connectionClient);
         assertNotNull(updatedStates().get(channelId));
         assertTrue(updatedStatuses().isEmpty(), "the status must not change");
+    }
+
+    @Test
+    public void scheduledHolidayIsNotActiveYet() {
+        JsonObject unit = readUnit(UNIT_VERTICAL_SWING);
+        JsonObject climateControl = managementPoint(unit, CLIMATE_CONTROL);
+        climateControl.getAsJsonObject("holidayMode").getAsJsonObject("value").addProperty("enabled", true);
+        createInitializedHandler(unit);
+        assertEquals(OnOffType.OFF, updatedStates().get(CHANNEL_AC_HOLIDAYMODE));
+
+        climateControl.getAsJsonObject("isHolidayModeActive").addProperty("value", true);
+        createInitializedHandler(unit);
+        assertEquals(OnOffType.ON, updatedStates().get(CHANNEL_AC_HOLIDAYMODE));
     }
 
     @Test
@@ -719,40 +751,66 @@ public class OnectaDeviceHandlerTest extends AbstractHandlerTest {
     }
 
     @Test
-    public void currentYearStartsWithTheFirstPeriod() {
-        Float[] monthly = new Float[24];
-        Arrays.fill(monthly, 1f);
+    public void currentYearDoesNotStartWithTheFormerOne() {
+        Float[] formerYear = new Float[24];
+        Arrays.fill(formerYear, 1f);
+        Float[] newYear = new Float[24];
+        Arrays.fill(newYear, 0f);
+        newYear[12] = 0.5f;
         OnectaDeviceHandler handler = createHandlerForUnit(UNIT_VERTICAL_SWING);
 
-        assertEquals(new QuantityType<>("12 kWh"),
-                handler.getCurrentYearConsumption(monthly, Instant.parse("2026-12-31T22:59:00Z")));
-        assertEquals(new QuantityType<>("0 kWh"),
-                handler.getCurrentYearConsumption(monthly, Instant.parse("2026-12-31T23:00:00Z")));
-        assertEquals(new QuantityType<>("12 kWh"),
-                handler.getCurrentYearConsumption(monthly, Instant.parse("2027-01-01T01:00:00Z")));
-        assertEquals(new QuantityType<>("12 kWh"),
-                handler.getCurrentYearConsumption(monthly, Instant.parse("2027-01-01T23:00:00Z")));
+        // the times are one hour later in the time zone of openHAB
+        assertCurrentYear("12 kWh", handler, formerYear, "2026-12-31T22:59:00Z");
+        assertCurrentYear("0 kWh", handler, formerYear, "2026-12-31T23:00:00Z");
+        assertCurrentYear("0 kWh", handler, formerYear, "2027-01-01T02:59:00Z");
+        assertCurrentYear("0.5 kWh", handler, newYear, "2027-01-01T01:30:00Z");
+        assertCurrentYear("0.5 kWh", handler, newYear, "2027-01-01T03:00:00Z");
+        assertCurrentYear("12 kWh", handler, formerYear, "2027-12-31T01:00:00Z");
+    }
+
+    private static void assertCurrentYear(String expected, OnectaDeviceHandler handler, Float[] monthly, String time) {
+        assertEquals(new QuantityType<>(expected), handler.getCurrentYearConsumption(monthly, Instant.parse(time)));
     }
 
     @Test
     public void currentDayIsTheDayTheDataWasReceived() {
-        Float[] weekly = new Float[14];
-        for (int i = 0; i < weekly.length; i++) {
-            weekly[i] = (float) i;
+        Float[] formerWeek = new Float[14];
+        for (int i = 0; i < formerWeek.length; i++) {
+            formerWeek[i] = (float) i;
         }
-
+        Float[] newWeek = Arrays.copyOf(Arrays.copyOf(formerWeek, 8), 14);
+        Float[] emptyWeek = Arrays.copyOf(formerWeek, 14);
+        Arrays.fill(emptyWeek, 7, 14, null);
         OnectaDeviceHandler handler = createHandlerForUnit(UNIT_VERTICAL_SWING);
 
-        // Sunday and Monday in the time zone of openHAB
-        assertEquals(new QuantityType<>("13 kWh"),
-                handler.getCurrentDayConsumption(weekly, Instant.parse("2026-12-20T22:59:00Z")));
-        assertEquals(new QuantityType<>("0 kWh"),
-                handler.getCurrentDayConsumption(weekly, Instant.parse("2026-12-20T23:00:00Z")));
-        assertEquals(new QuantityType<>("7 kWh"),
-                handler.getCurrentDayConsumption(weekly, Instant.parse("2026-12-21T01:00:00Z")));
-        assertEquals(new QuantityType<>("8 kWh"),
-                handler.getCurrentDayConsumption(weekly, Instant.parse("2026-12-21T23:00:00Z")));
-        assertEquals(UnDefType.UNDEF, handler.getCurrentDayConsumption(weekly, null));
+        // Sunday and Monday, the times are one hour later in the time zone of openHAB
+        assertCurrentDay("13 kWh", handler, formerWeek, "2026-12-20T22:59:00Z");
+        assertCurrentDay("0 kWh", handler, formerWeek, "2026-12-20T23:00:00Z");
+        assertCurrentDay("0 kWh", handler, formerWeek, "2026-12-21T02:59:00Z");
+        assertCurrentDay("0 kWh", handler, emptyWeek, "2026-12-21T01:30:00Z");
+        assertCurrentDay("7 kWh", handler, newWeek, "2026-12-21T01:30:00Z");
+        assertCurrentDay("7 kWh", handler, newWeek, "2026-12-21T03:00:00Z");
+        // Tuesday
+        assertCurrentDay("0 kWh", handler, newWeek, "2026-12-21T23:00:00Z");
+        assertCurrentDay("8 kWh", handler, formerWeek, "2026-12-22T01:00:00Z");
+        assertEquals(UnDefType.UNDEF, handler.getCurrentDayConsumption(newWeek, Instant.parse("2026-12-22T03:00:00Z")));
+        assertEquals(UnDefType.UNDEF, handler.getCurrentDayConsumption(newWeek, null));
+    }
+
+    private static void assertCurrentDay(String expected, OnectaDeviceHandler handler, Float[] weekly, String time) {
+        assertEquals(new QuantityType<>(expected), handler.getCurrentDayConsumption(weekly, Instant.parse(time)));
+    }
+
+    @Test
+    public void failedCommandKeepsTheStatusOfTheBridge() throws Exception {
+        OnectaDeviceHandler handler = createHandlerForUnit(UNIT_VERTICAL_SWING);
+        when(bridge.getStatus()).thenReturn(ThingStatus.OFFLINE);
+        handler.bridgeStatusChanged(new ThingStatusInfo(ThingStatus.OFFLINE, ThingStatusDetail.NONE, null));
+        doThrow(new DaikinCommunicationException("no route")).when(connectionClient).setPowerOnOff(any(), any(), any());
+
+        sendCommand(handler, CHANNEL_AC_POWER, OnOffType.ON);
+
+        assertEquals(ThingStatusDetail.BRIDGE_OFFLINE, lastStatusDetail());
     }
 
     @Test

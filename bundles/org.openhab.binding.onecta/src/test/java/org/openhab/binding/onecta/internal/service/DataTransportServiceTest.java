@@ -112,9 +112,7 @@ public class DataTransportServiceTest {
         assertEquals((float) 24.0, dataTransportService.getIndoorTemperature());
 
         assertEquals((float) 55.0, dataTransportService.getIndoorHumidity());
-        assertEquals("2023-07-30T08:31:10.853Z", dataTransportService.getTimeStamp().toString());
         assertEquals("on", dataTransportService.getStreamerMode());
-        assertEquals(false, dataTransportService.getHolidayMode());
 
         assertEquals(false, dataTransportService.getIsHolidayModeActive());
         assertEquals(false, dataTransportService.getIsHolidayModeActive());
@@ -201,10 +199,8 @@ public class DataTransportServiceTest {
         assertEquals(null, dataTransportService.getIndoorTemperature());
         assertEquals((float) 43.0, dataTransportService.getTankTemperature());
         assertEquals(null, dataTransportService.getIndoorHumidity());
-        assertEquals("2023-07-20T16:16:16.499Z", dataTransportService.getTimeStamp().toString());
         assertEquals((float) 30.0, dataTransportService.getOutdoorTemperature());
         assertEquals(null, dataTransportService.getStreamerMode());
-        assertEquals(null, dataTransportService.getHolidayMode());
 
         dataTransportService = new DataTransportService("c9cd8376-a32d-423b-acff-a1b2c3d4e5f6",
                 Enums.ManagementPoint.CLIMATECONTROL, SETTLING_TIME, () -> onectaConnectionClientMock);
@@ -356,14 +352,13 @@ public class DataTransportServiceTest {
     }
 
     @Test
-    public void unknownValuesAndInvalidTimestampsAreIgnored() {
+    public void unknownValuesAreIgnored() {
         useUnit("""
-                {"timestamp":"yesterday","managementPoints":[null,{"managementPointType":"climateControl",
+                {"managementPoints":[null,{"managementPointType":"climateControl",
                   "operationMode":{"value":"turbo"}}]}""", Enums.ManagementPoint.CLIMATECONTROL);
 
         assertTrue(dataTransportService.isAvailable());
         assertNull(dataTransportService.getCurrentOperationMode());
-        assertNull(dataTransportService.getTimeStamp());
     }
 
     @Test
@@ -372,7 +367,7 @@ public class DataTransportServiceTest {
         JsonObject unitJson = null;
         for (int i = 0; i < rawData.size(); i++) {
             JsonObject candidate = rawData.get(i).getAsJsonObject();
-            if (unitId.equals(candidate.get("_id").getAsString())) {
+            if (unitId.equals(candidate.get("id").getAsString())) {
                 unitJson = candidate.deepCopy();
             }
         }
@@ -447,7 +442,6 @@ public class DataTransportServiceTest {
 
         assertNull(dataTransportService.getSetpointMode());
         assertNull(dataTransportService.getHeatupMode());
-        assertNull(dataTransportService.getTimeStamp());
     }
 
     @Test

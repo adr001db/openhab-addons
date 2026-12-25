@@ -35,7 +35,6 @@ public class ManagementPoint {
     private ConsumptionData consumptionData;
     private GatewaySubValueString econoMode;
     private FanControl fanControl;
-    private HolidayMode holidayMode;
     private GatewaySubValueBoolean isHolidayModeActive;
     private GatewaySubValueBoolean isInEmergencyState;
     private GatewaySubValueString heatupMode;
@@ -124,10 +123,6 @@ public class ManagementPoint {
 
     public ConsumptionData getConsumptionData() {
         return consumptionData;
-    }
-
-    public HolidayMode getHolidayMode() {
-        return holidayMode;
     }
 
     public GatewaySubValueBoolean getisHolidayModeActive() {

@@ -18,16 +18,12 @@ import java.util.Objects;
 
 import org.openhab.binding.onecta.internal.api.Enums;
 
-import com.google.gson.annotations.SerializedName;
-
 /**
  * @author Alexander Drent - Initial contribution
  */
 public class Unit {
-    @SerializedName("_id")
     private String id;
     private List<ManagementPoint> managementPoints;
-    private String timestamp;
     private GatewaySubValueBoolean isCloudConnectionUp;
     private final transient Instant receivedAt = Instant.now();
 
@@ -41,10 +37,6 @@ public class Unit {
 
     public GatewaySubValueBoolean getIsCloudConnectionUp() {
         return isCloudConnectionUp;
-    }
-
-    public String getTimestamp() {
-        return timestamp;
     }
 
     /**
