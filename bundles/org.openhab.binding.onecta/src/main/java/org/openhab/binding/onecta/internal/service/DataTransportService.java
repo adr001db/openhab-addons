@@ -581,42 +581,4 @@ public class DataTransportService {
         return Optional.ofNullable(getManagementPoint(this.managementPointType)).map(ManagementPoint::getMacAddress)
                 .map(GatwaySubValueString::getValue).orElse(null);
     }
-
-    public String getSoftwareVersion() {
-        return Optional.ofNullable(getManagementPoint(this.managementPointType))
-                .map(ManagementPoint::getSoftwareVersion).map(GatwaySubValueString::getValue).orElse(null);
-    }
-
-    public String getEepromVerion() {
-        return Optional.ofNullable(getManagementPoint(this.managementPointType)).map(ManagementPoint::getEepromVersion)
-                .map(GatwaySubValueString::getValue).orElse(null);
-    }
-
-    public String getDryKeepSetting() {
-        return Optional.ofNullable(getManagementPoint(this.managementPointType)).map(ManagementPoint::getDryKeepSetting)
-                .map(GatwaySubValueString::getValue).orElse(null);
-    }
-
-    public Number getFanMotorRotationSpeed() {
-        return Optional.ofNullable(getManagementPoint(this.managementPointType)).map(ManagementPoint::getSensoryData)
-                .map(SensoryData::getValue).map(SensoryDataValue::getFanMotorRotationSpeed).map(IconID::getValue)
-                .orElse(null);
-    }
-
-    public Number getDeltaD() {
-        return Optional.ofNullable(getManagementPoint(this.managementPointType)).map(ManagementPoint::getSensoryData)
-                .map(SensoryData::getValue).map(SensoryDataValue::getDeltaD).map(IconID::getValue).orElse(null);
-    }
-
-    public Number getHeatExchangerTemperature() {
-        return Optional.ofNullable(getManagementPoint(this.managementPointType)).map(ManagementPoint::getSensoryData)
-                .map(SensoryData::getValue).map(SensoryDataValue::getHeatExchangerTemperature).map(IconID::getValue)
-                .orElse(null);
-    }
-
-    public Number getSuctionTemperature() {
-        return Optional.ofNullable(getManagementPoint(this.managementPointType)).map(ManagementPoint::getSensoryData)
-                .map(SensoryData::getValue).map(SensoryDataValue::getSuctionTemperature).map(IconID::getValue)
-                .orElse(null);
-    }
 }

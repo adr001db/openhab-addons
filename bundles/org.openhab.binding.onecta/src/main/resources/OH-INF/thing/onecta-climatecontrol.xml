@@ -26,7 +26,7 @@
 		<config-description>
 			<parameter name="unitID" type="text" required="true">
 				<label>Unit ID</label>
-				<description>Diakin unit</description>
+				<description>Daikin unit</description>
 			</parameter>
 			<parameter name="refreshDelay" type="integer" unit="s" min="5">
 				<label>Refresh delay</label>

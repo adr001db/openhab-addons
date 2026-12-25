@@ -148,7 +148,6 @@ public class Enums {
     public enum ManagementPoint {
         GATEWAY("gateway"),
         CLIMATECONTROL("climateControl"),
-        INDOORUNIT("indoorUnit"),
         OUTDOORUNIT("outdoorUnit"),
         WATERTANK("domesticHotWaterTank");
 

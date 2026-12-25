@@ -81,7 +81,7 @@ public class OnectaGatewayHandlerTest {
         privateDataTransServiceField.setAccessible(true);
         privateDataTransServiceField.set(handler, dataTransServiceMock);
 
-        lenient().when(thingMock.getUID()).thenReturn(new ThingUID("onecta", "indoorUnit", "bridge"));
+        lenient().when(thingMock.getUID()).thenReturn(new ThingUID("onecta", "gateway", "bridge"));
     }
 
     @AfterEach

@@ -164,42 +164,6 @@ public class DataTransportServiceTest {
     }
 
     @Test
-    public void firstIndoorunitTest() {
-        final String UNITID = "1ce8c13f-5271-4343-ac9f-a1b2c3d4e5f6";
-        dataTransportService = new DataTransportService(UNITID, Enums.ManagementPoint.INDOORUNIT,
-                () -> onectaConnectionClientMock);
-
-        when(onectaConnectionClientMock.getUnit(UNITID)).thenReturn(onectaData.findById(UNITID));
-
-        dataTransportService.refreshUnit();
-
-        assertEquals("0J001234", dataTransportService.getSerialNumber());
-        assertEquals("FVXM25A3V1B9", dataTransportService.getModelInfo());
-        assertEquals("1695", dataTransportService.getEepromVerion());
-        assertEquals("2200EB01", dataTransportService.getSoftwareVersion());
-        assertEquals("on", dataTransportService.getDryKeepSetting());
-
-        assertEquals((float) 1234.0, dataTransportService.getFanMotorRotationSpeed());
-        assertEquals((float) 9, dataTransportService.getDeltaD());
-        assertEquals((float) 14, dataTransportService.getHeatExchangerTemperature());
-        assertEquals((float) 21, dataTransportService.getSuctionTemperature());
-
-        assertEquals(null, dataTransportService.getIsInInstallerState());
-        assertEquals(null, dataTransportService.getErrorCode());
-        assertEquals(null, dataTransportService.getIsInErrorState());
-        assertEquals(null, dataTransportService.getIsFirmwareUpdateSupported());
-        assertEquals(null, dataTransportService.getFirmwareVerion());
-        assertEquals(null, dataTransportService.getDaylightSavingTimeEnabled());
-        assertEquals(null, dataTransportService.getIsInWarningState());
-        assertEquals(null, dataTransportService.getIsLedEnabled());
-        assertEquals(null, dataTransportService.getRegionCode());
-        assertEquals(null, dataTransportService.getSsid());
-        assertEquals(null, dataTransportService.getTimeZone());
-        assertEquals(null, dataTransportService.getWifiConectionSSid());
-        assertEquals(null, dataTransportService.getWifiConectionStrength());
-    }
-
-    @Test
     public void hotWaterTankCLIMATECONTROLTest() {
         final String UNITID = "c9cd8376-a32d-423b-acff-a1b2c3d4e5f6";
         dataTransportService = new DataTransportService(UNITID, Enums.ManagementPoint.WATERTANK,

@@ -31,7 +31,6 @@ public class ManagementPoint {
     private GatwaySubValueString modelInfo;
     private GatwaySubValueString regionCode;
     private GatwaySubValueString serialNumber;
-    private GatwaySubValueString eepromVersion;
     private GatwaySubValueString ssid;
     private GatwaySubValueString timeZone;
     private GatwaySubValueString wifiConnectionSSID;
@@ -57,8 +56,6 @@ public class ManagementPoint {
     private SensoryData sensoryData;
     private GatwaySubValueString streamerMode;
     private TemperatureControl temperatureControl;
-    private GatwaySubValueString softwareVersion;
-    private GatwaySubValueString dryKeepSetting;
 
     public String getEmbeddedId() {
         return embeddedId;
@@ -222,17 +219,5 @@ public class ManagementPoint {
 
     public GatwaySubValueString getEconoMode() {
         return econoMode;
-    }
-
-    public GatwaySubValueString getEepromVersion() {
-        return eepromVersion;
-    }
-
-    public GatwaySubValueString getSoftwareVersion() {
-        return softwareVersion;
-    }
-
-    public GatwaySubValueString getDryKeepSetting() {
-        return dryKeepSetting;
     }
 }

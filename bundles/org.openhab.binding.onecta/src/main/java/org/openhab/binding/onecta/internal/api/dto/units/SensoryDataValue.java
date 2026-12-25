@@ -23,10 +23,6 @@ public class SensoryDataValue {
     private IconID outdoorTemperature;
     private IconID leavingWaterTemperature;
     private IconID tankTemperature;
-    private IconID deltaD;
-    private IconID fanMotorRotationSpeed;
-    private IconID heatExchangerTemperature;
-    private IconID suctionTemperature;
 
     public IconID getRoomTemperature() {
         return roomTemperature;
@@ -46,22 +42,6 @@ public class SensoryDataValue {
 
     public IconID getTankTemperature() {
         return tankTemperature;
-    }
-
-    public IconID getDeltaD() {
-        return deltaD;
-    }
-
-    public IconID getFanMotorRotationSpeed() {
-        return fanMotorRotationSpeed;
-    }
-
-    public IconID getHeatExchangerTemperature() {
-        return heatExchangerTemperature;
-    }
-
-    public IconID getSuctionTemperature() {
-        return suctionTemperature;
     }
 
     public IconID getSensorData(Enums.SensorData sensorData) {
