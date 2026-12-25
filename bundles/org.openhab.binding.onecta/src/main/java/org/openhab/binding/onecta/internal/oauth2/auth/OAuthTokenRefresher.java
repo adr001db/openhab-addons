@@ -26,25 +26,7 @@ import org.eclipse.jdt.annotation.NonNullByDefault;
 @NonNullByDefault
 public interface OAuthTokenRefresher {
     /**
-     * Sets the listener that is called when the access token was refreshed.
-     *
-     * @param listener The listener to register.
-     * @param serviceHandle The service handle identifying the internal OAuth configuration.
-     * @throws OAuthException if the listener needs to be registered at an underlying service which is not available
-     *             because the account has not yet been authorized
-     */
-    void setRefreshListener(OAuthTokenRefreshListener listener, String serviceHandle);
-
-    /**
-     * Unsets a listener.
-     *
-     * @param serviceHandle The service handle identifying the internal OAuth configuration.
-     */
-    void unsetRefreshListener(String serviceHandle);
-
-    /**
-     * Refreshes the access and refresh tokens for the given service handle. If an {@link OAuthTokenRefreshListener} is
-     * registered for the service handle then it is notified after the refresh has completed.
+     * Refreshes the access and refresh tokens for the given service handle.
      *
      * This call will succeed if the access token is still valid or a valid refresh token exists, which can be used to
      * refresh the expired access token. If refreshing fails, an {@link OAuthException} is thrown.

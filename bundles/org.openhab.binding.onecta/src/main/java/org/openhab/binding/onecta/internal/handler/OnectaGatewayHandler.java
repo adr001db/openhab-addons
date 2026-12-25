@@ -14,11 +14,7 @@ package org.openhab.binding.onecta.internal.handler;
 
 import static org.openhab.binding.onecta.internal.constants.OnectaGatewayConstants.*;
 
-import java.util.concurrent.ScheduledFuture;
-
 import org.eclipse.jdt.annotation.NonNullByDefault;
-import org.eclipse.jdt.annotation.Nullable;
-import org.openhab.binding.onecta.internal.OnectaConfiguration;
 import org.openhab.binding.onecta.internal.api.Enums;
 import org.openhab.binding.onecta.internal.service.DataTransportService;
 import org.openhab.binding.onecta.internal.type.TypeHandler;
@@ -42,17 +38,12 @@ public class OnectaGatewayHandler extends AbstractOnectaHandler {
 
     private final Logger logger = LoggerFactory.getLogger(OnectaGatewayHandler.class);
 
-    private @Nullable OnectaConfiguration onectaConfiguration;
-
-    private @Nullable ScheduledFuture<?> pollingJob;
-
     private final DataTransportService dataTransService;
 
-    public OnectaGatewayHandler(Thing thing, OnectaConfiguration onectaConfiguration) {
+    public OnectaGatewayHandler(Thing thing) {
         super(thing);
-        this.onectaConfiguration = onectaConfiguration;
         dataTransService = new DataTransportService(getUnitID(), Enums.ManagementPoint.GATEWAY,
-                onectaConfiguration.getOnectaConnectionClient());
+                this::getConnectionClient);
     }
 
     @Override
@@ -61,10 +52,12 @@ public class OnectaGatewayHandler extends AbstractOnectaHandler {
 
     @Override
     public void initialize() {
+        updateStatus(ThingStatus.UNKNOWN);
+        thing.setProperty(PROPERTY_GW_NAME, "");
+        dataTransService.refreshUnit();
         if (dataTransService.isAvailable()) {
             refreshDevice();
         }
-        thing.setProperty(PROPERTY_GW_NAME, "");
     }
 
     @Override
@@ -93,10 +86,7 @@ public class OnectaGatewayHandler extends AbstractOnectaHandler {
             updateState(CHANNEL_GW_MAC_ADDRESS, getMacAddress());
 
         } else {
-            updateStatus(ThingStatus.UNKNOWN, ThingStatusDetail.CONFIGURATION_ERROR,
-                    onectaConfiguration.getTranslation().getText("unknown.unitid-not-exists"));
-            getThing().setProperty(PROPERTY_GW_NAME,
-                    onectaConfiguration.getTranslation().getText("unknown.unitid-not-exists"));
+            updateStatus(ThingStatus.UNKNOWN, ThingStatusDetail.CONFIGURATION_ERROR, "@text/unknown.unitid-not-exists");
         }
     }
 

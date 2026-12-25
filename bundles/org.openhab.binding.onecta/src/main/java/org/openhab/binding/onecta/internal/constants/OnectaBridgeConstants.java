@@ -52,5 +52,4 @@ public class OnectaBridgeConstants {
             THING_TYPE_WATERTANK, THING_TYPE_GATEWAY);
 
     public static final String THIRD_PARTY_ENDPOINTS_BASENAME = "https://idp.onecta.daikineurope.com/v1/oidc";
-    public static final String OAUTH2_SERVICE_HANDLE = BINDING_ID + ":" + BRIDGE;
 }

@@ -17,7 +17,6 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.openhab.binding.onecta.internal.constants.OnectaBridgeConstants.*;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.HashMap;
@@ -31,7 +30,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.openhab.binding.onecta.internal.DummyThing;
-import org.openhab.binding.onecta.internal.OnectaConfiguration;
 import org.openhab.binding.onecta.internal.api.OnectaConnectionClient;
 import org.openhab.core.config.core.Configuration;
 import org.openhab.core.thing.*;
@@ -60,8 +58,6 @@ public class OnectaBridgeHandlerTest {
 
     @Mock
     private OnectaConnectionClient onectaConnectionClientMock;
-    @Mock
-    private OnectaConfiguration onectaConfigurationMock;
 
     @Mock
     private OnectaDeviceHandler onectaDeviceHandlerMock;
@@ -71,20 +67,15 @@ public class OnectaBridgeHandlerTest {
     private OnectaWaterTankHandler onectaWaterTankHandlerMock;
 
     @BeforeEach
-    public void setUp() throws NoSuchFieldException, IllegalAccessException {
+    public void setUp() {
         bridgeProperties.put(CONFIG_PAR_REFRESHINTERVAL, "10");
         bridgeProperties.put(CONFIG_PAR_UNITID, UNITID);
 
         thingConfiguration.setProperties(bridgeProperties);
         lenient().when(bridgeMock.getConfiguration()).thenReturn(thingConfiguration);
 
-        handler = new OnectaBridgeHandler(bridgeMock, onectaConfigurationMock);
+        handler = new OnectaBridgeHandler(bridgeMock, onectaConnectionClientMock);
         handler.setCallback(callbackMock);
-
-        // add Mock dataTransServiceMock to handler
-        Field privateDataTransServiceField = OnectaBridgeHandler.class.getDeclaredField("onectaConnectionClient");
-        privateDataTransServiceField.setAccessible(true);
-        privateDataTransServiceField.set(handler, onectaConnectionClientMock);
     }
 
     @AfterEach
@@ -97,7 +88,6 @@ public class OnectaBridgeHandlerTest {
         List<Thing> things = childThings(ThingStatus.ONLINE);
         when(bridgeMock.getThings()).thenReturn(things);
         lenient().when(bridgeMock.getStatus()).thenReturn(ThingStatus.ONLINE);
-        when(onectaConnectionClientMock.isOnline()).thenReturn(true);
 
         pollDevices();
 
@@ -112,7 +102,6 @@ public class OnectaBridgeHandlerTest {
         List<Thing> things = childThings(ThingStatus.OFFLINE);
         when(bridgeMock.getThings()).thenReturn(things);
         lenient().when(bridgeMock.getStatus()).thenReturn(ThingStatus.OFFLINE);
-        when(onectaConnectionClientMock.isOnline()).thenReturn(true);
 
         pollDevices();
 
@@ -126,7 +115,6 @@ public class OnectaBridgeHandlerTest {
         List<Thing> things = childThings(ThingStatus.ONLINE);
         when(bridgeMock.getThings()).thenReturn(things);
         lenient().when(bridgeMock.getStatus()).thenReturn(ThingStatus.ONLINE);
-        when(onectaConnectionClientMock.isOnline()).thenReturn(true);
         doThrow(new NullPointerException("operationMode is null")).when(onectaDeviceHandlerMock).refreshDevice();
 
         pollDevices();
@@ -142,7 +130,6 @@ public class OnectaBridgeHandlerTest {
         List<Thing> things = childThings(ThingStatus.ONLINE);
         lenient().when(bridgeMock.getThings()).thenReturn(things);
         lenient().when(bridgeMock.getStatus()).thenReturn(ThingStatus.ONLINE);
-        when(onectaConnectionClientMock.isOnline()).thenReturn(true);
         doThrow(new IllegalStateException("Not a JSON Array")).doNothing().when(onectaConnectionClientMock)
                 .refreshUnitsData();
 
@@ -156,6 +143,14 @@ public class OnectaBridgeHandlerTest {
 
         verify(callbackMock).statusUpdated(eq(bridgeMock), argThat(info -> info.getStatus() == ThingStatus.ONLINE));
         verify(onectaDeviceHandlerMock).refreshDevice();
+    }
+
+    @Test
+    public void removingTheBridgeRemovesItsTokens() {
+        handler.handleRemoval();
+
+        verify(onectaConnectionClientMock).removeTokens();
+        verify(callbackMock).statusUpdated(eq(bridgeMock), argThat(info -> info.getStatus() == ThingStatus.REMOVED));
     }
 
     private void pollDevices() throws Exception {

@@ -12,25 +12,22 @@
  */
 package org.openhab.binding.onecta.internal.api.dto.units;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
+ * Immutable snapshot of all units of an Onecta account.
+ *
  * @author Alexander Drent - Initial contribution
  */
 public class Units {
-    private List<Unit> units;
+    private final List<Unit> units;
 
-    public Units() {
-        this.units = new ArrayList<>();
+    public Units(List<Unit> units) {
+        this.units = List.copyOf(units);
     }
 
     public List<Unit> getAll() {
         return this.units;
-    }
-
-    public Unit get(int index) {
-        return this.units.get(index);
     }
 
     public Unit findById(String key) {

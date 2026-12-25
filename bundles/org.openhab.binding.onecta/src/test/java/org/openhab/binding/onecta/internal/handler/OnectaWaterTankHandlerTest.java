@@ -27,9 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.openhab.binding.onecta.internal.OnectaConfiguration;
 import org.openhab.binding.onecta.internal.api.Enums;
-import org.openhab.binding.onecta.internal.api.OnectaConnectionClient;
 import org.openhab.binding.onecta.internal.service.ChannelsRefreshDelay;
 import org.openhab.binding.onecta.internal.service.DataTransportService;
 import org.openhab.core.config.core.Configuration;
@@ -49,16 +47,10 @@ public class OnectaWaterTankHandlerTest {
     private OnectaWaterTankHandler handler;
 
     @Mock
-    private OnectaConfiguration onectaConfigurationMock;
-
-    @Mock
     private ThingHandlerCallback callbackMock;
 
     @Mock
     private Thing thingMock;
-
-    @Mock
-    private OnectaConnectionClient onectaConnectionClientMock;
 
     @Mock
     private DataTransportService dataTransServiceMock;
@@ -71,8 +63,7 @@ public class OnectaWaterTankHandlerTest {
         Configuration thingConfiguration = new Configuration();
         thingConfiguration.setProperties(Map.of("unitID", "ThisIsDummyID", "refreshDelay", "10"));
         when(thingMock.getConfiguration()).thenReturn(thingConfiguration);
-        when(onectaConfigurationMock.getOnectaConnectionClient()).thenReturn(onectaConnectionClientMock);
-        handler = new OnectaWaterTankHandler(thingMock, onectaConfigurationMock);
+        handler = new OnectaWaterTankHandler(thingMock);
         handler.setCallback(callbackMock);
 
         // add Mock dataTransServiceMock to handler

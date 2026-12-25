@@ -13,9 +13,13 @@
 package org.openhab.binding.onecta.internal.oauth2.config.servlet;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
+import org.openhab.core.thing.ThingRegistry;
+import org.openhab.core.thing.ThingUID;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -34,6 +38,7 @@ public final class PairAccountServlet extends AbstractShowPageServlet {
 
     public static final String MISSING_CLIENT_ID_PARAMETER_NAME = "missingClientId";
     public static final String MISSING_CLIENT_SECRET_PARAMETER_NAME = "missingClientSecret";
+    public static final String UNKNOWN_BRIDGE_PARAMETER_NAME = "unknownBridge";
     public static final String FAILED_TO_DERIVE_REDIRECT_URL_PARAMETER_NAME = "failedToDeriveRedirectUrl";
     public static final String ONGOING_AUTHORIZATION_IN_STEP1_EXPIRES_IN_MINUTES_PARAMETER_NAME = "ongoingAuthorizationInStep1ExpiresInMinutes";
     public static final String ONGOING_AUTHORIZATION_UNKNOWN_EXPIRY_TIME = "unknown";
@@ -44,17 +49,23 @@ public final class PairAccountServlet extends AbstractShowPageServlet {
 
     private static final String CLIENT_ID_PLACEHOLDER = "<!-- CLIENT ID -->";
     private static final String CLIENT_SECRET_PLACEHOLDER = "<!-- CLIENT SECRET -->";
+    private static final String BRIDGE_OPTIONS_PLACEHOLDER = "<!-- BRIDGE OPTIONS -->";
+    private static final String NO_BRIDGE_PLACEHOLDER = "<!-- NO BRIDGE -->";
     private static final String ERROR_MESSAGE_PLACEHOLDER = "<!-- ERROR MESSAGE -->";
 
     private static final String REDIRECT_URI_PLACEHOLDER = "<!-- redirect_uri -->";
+
+    private final ThingRegistry thingRegistry;
 
     /**
      * Creates a new {@link PairAccountServlet}.
      *
      * @param resourceLoader Loader for resources.
+     * @param thingRegistry openHAB thing registry.
      */
-    public PairAccountServlet(ResourceLoader resourceLoader) {
+    public PairAccountServlet(ResourceLoader resourceLoader, ThingRegistry thingRegistry) {
         super(resourceLoader);
+        this.thingRegistry = thingRegistry;
     }
 
     @Override
@@ -62,9 +73,20 @@ public final class PairAccountServlet extends AbstractShowPageServlet {
             throws OnectaHttpException, IOException {
         String skeleton = getResourceLoader().loadResourceAsString(PAIR_ACCOUNT_SKELETON);
         skeleton = renderClientIdAndClientSecret(request, skeleton);
+        skeleton = renderBridges(skeleton);
         skeleton = renderErrorMessage(request, skeleton);
         skeleton = renderRedirectUri(request, skeleton);
         return skeleton;
+    }
+
+    private String renderBridges(String skeleton) {
+        List<ThingUID> bridgeUids = ServletUtil.getAccountBridgeUids(thingRegistry);
+        String options = bridgeUids.stream().map(uid -> "<option value=\"" + uid + "\">" + uid + "</option>")
+                .collect(Collectors.joining("\n"));
+        String noBridgeMessage = bridgeUids.isEmpty()
+                ? "<div class=\"alert alert-danger\" role=\"alert\">There is no Onecta Account thing yet. Please create one in openHAB before pairing.</div>"
+                : "";
+        return skeleton.replace(BRIDGE_OPTIONS_PLACEHOLDER, options).replace(NO_BRIDGE_PLACEHOLDER, noBridgeMessage);
     }
 
     private String renderRedirectUri(HttpServletRequest request, String skeleton) {
@@ -91,6 +113,9 @@ public final class PairAccountServlet extends AbstractShowPageServlet {
             return skeleton.replace(ERROR_MESSAGE_PLACEHOLDER,
 
                     "<div class=\"alert alert-danger\" role=\"alert\">Missing client secret.</div>");
+        } else if (ServletUtil.isParameterEnabled(request, UNKNOWN_BRIDGE_PARAMETER_NAME)) {
+            return skeleton.replace(ERROR_MESSAGE_PLACEHOLDER,
+                    "<div class=\"alert alert-danger\" role=\"alert\">Please select an existing Onecta Account thing.</div>");
         } else if (ServletUtil.isParameterEnabled(request, FAILED_TO_DERIVE_REDIRECT_URL_PARAMETER_NAME)) {
             return skeleton.replace(ERROR_MESSAGE_PLACEHOLDER,
                     "<div class=\"alert alert-danger\" role=\"alert\">Failed to derive redirect URL.</div>");

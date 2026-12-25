@@ -17,7 +17,7 @@ Basically all devices connected to Daikin Onecta cloud could be connected with t
 
 ## Discovery
 
-Once a Onecta account is paired, all supported appliances are automatically discovered as individual things and placed in the inbox.
+Once an Onecta account is paired, all supported appliances are automatically discovered as individual things and placed in the inbox.
 They can then be paired with your favorite management UI.
 As an alternative, the binding configuration UI provides a things-file template per paired account that can be used to pair the appliances.
 
@@ -291,6 +291,8 @@ Create a Onecta cloud account in the Onecta app for [Android](https://play.googl
 Afterwards, pair your Daikin units in the Onecta App.
 
 There is no auto discovery for the Onecta cloud account.
+Create an `account` thing first, either in the UI or in a things file.
+To use several Onecta accounts, create one `account` thing for each of them and pair them one after the other.
 The account is paired using OAuth2 with your Onecta login and the developer credentials obtained from the Onecta Developer Portal.
 To pair the account go to the binding's configuration UI at `https://<your openHAB address>/onecta`. For a standard openHABian Pi installation the address is `https://openhabianpi:8443/onecta` or `https://pi-adres:8443/onecta`.
 Note that your browser will file a warning that the certificate is self-signed.
@@ -314,6 +316,7 @@ The best way to perform the following steps is in an incognito browser to preven
 The configuration UI is accessible at `https://<your openHAB address>/onecta`.
 See [Prerequisites using the binding](#Prerequisites using the binding) for a detailed description of how to open the configuration UI in a browser.
 
+The `account` thing has to exist before you start pairing.
 When first opening the configuration UI no account will be paired.
 
 ![Empty Account Overview](doc/CloudBindingConfigEmpty.jpg)
@@ -323,7 +326,8 @@ Click `Pair Account` to start the pairing process.
 If not already done, go to the [Daikin Developer Portal](https://developer.cloud.daikineurope.com/login), register there and wait for the confirmation e-mail.
 Obtain your client ID and client secret according to the instructions presented there. (**Open the Daikin Developer portal in a incognito browser.**)
 
-Once you obtained your client ID and client secret continue pairing by filling in your client ID, client secret and Redirect URI.
+Once you obtained your client ID and client secret continue pairing by filling in your client ID, client secret and Redirect URI and by selecting the `account` thing to pair.
+Each `account` thing keeps its own tokens, they are deleted together with the thing.
 
 <br>**Important:**
 
@@ -342,9 +346,8 @@ When this is the first time you pair an account, you will need to allow openHAB 
 ![Onecta Permissions](doc/onecta-permision.jpg)
 
 When everything worked, you are presented with a page stating that pairing was successful.
-Select the locale which should be used to display localized texts in openHAB channels.
-From here, you have two options:
-Either let the binding automatically configure a bridge instance or copy the presented things-file template to a things-file and return to the overview page.
+The `account` thing goes `ONLINE` with the next poll, at the latest after the configured refresh interval.
+Disable and re-enable it to connect right away.
 
 ![Pairing Successful](doc/pairing-success.jpg)
 

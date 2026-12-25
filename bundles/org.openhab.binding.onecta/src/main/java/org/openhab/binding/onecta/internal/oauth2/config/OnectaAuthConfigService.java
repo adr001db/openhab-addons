@@ -139,11 +139,11 @@ public final class OnectaAuthConfigService {
             httpService.registerServlet(ROOT_ALIAS,
                     accountOverviewServlet = new AccountOverviewServlet(resourceLoader, thingRegistry, inbox),
                     new Hashtable<>(), httpContext);
-            httpService.registerServlet(PAIR_ALIAS, new PairAccountServlet(resourceLoader), new Hashtable<>(),
-                    httpContext);
+            httpService.registerServlet(PAIR_ALIAS, new PairAccountServlet(resourceLoader, thingRegistry),
+                    new Hashtable<>(), httpContext);
             httpService.registerServlet(FORWARD_TO_LOGIN_ALIAS,
-                    forwardToLoginServlet = new ForwardToLoginServlet(authorizationHandler), new Hashtable<>(),
-                    httpContext);
+                    forwardToLoginServlet = new ForwardToLoginServlet(authorizationHandler, thingRegistry),
+                    new Hashtable<>(), httpContext);
             httpService.registerServlet(RESULT_ALIAS, resultServlet = new ResultServlet(authorizationHandler),
                     new Hashtable<>(), httpContext);
             httpService.registerServlet(SUCCESS_ALIAS, successServlet = new SuccessServlet(resourceLoader),

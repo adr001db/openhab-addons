@@ -14,12 +14,12 @@ package org.openhab.binding.onecta.internal.service;
 
 import java.time.ZonedDateTime;
 import java.util.Optional;
+import java.util.function.Supplier;
 
+import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.binding.onecta.internal.api.Enums;
 import org.openhab.binding.onecta.internal.api.OnectaConnectionClient;
 import org.openhab.binding.onecta.internal.api.dto.units.*;
-
-import com.google.gson.JsonObject;
 
 /**
  *
@@ -33,24 +33,26 @@ public class DataTransportService {
     private String unitId;
     private Enums.ManagementPoint managementPointType;
     private Unit unit;
-    private JsonObject rawData;
-    private OnectaConnectionClient onectaConnectionClient;
+    private final Supplier<@Nullable OnectaConnectionClient> connectionClientSupplier;
 
     public DataTransportService(String unitId, Enums.ManagementPoint managementPointType,
-            OnectaConnectionClient onectaConnectionClient) {
+            Supplier<@Nullable OnectaConnectionClient> connectionClientSupplier) {
         this.unitId = unitId;
         this.managementPointType = managementPointType;
-        this.onectaConnectionClient = onectaConnectionClient;
-        this.refreshUnit();
+        this.connectionClientSupplier = connectionClientSupplier;
+    }
+
+    private OnectaConnectionClient getConnectionClient() {
+        OnectaConnectionClient connectionClient = connectionClientSupplier.get();
+        if (connectionClient == null) {
+            throw new IllegalStateException("The Onecta account is not available");
+        }
+        return connectionClient;
     }
 
     public void refreshUnit() {
-        this.unit = onectaConnectionClient.getUnit(unitId);
-        this.rawData = onectaConnectionClient.getRawData(unitId);
-    }
-
-    public JsonObject getRawData() {
-        return rawData;
+        OnectaConnectionClient connectionClient = connectionClientSupplier.get();
+        this.unit = connectionClient == null ? null : connectionClient.getUnit(unitId);
     }
 
     public Boolean isAvailable() {
@@ -89,7 +91,7 @@ public class DataTransportService {
     }
 
     public void setCurrentOperationMode(Enums.OperationMode value) {
-        onectaConnectionClient.setCurrentOperationMode(unitId, getEmbeddedId(), value);
+        getConnectionClient().setCurrentOperationMode(unitId, getEmbeddedId(), value);
     }
 
     public Enums.FanSpeed getCurrentFanspeed() {
@@ -117,7 +119,7 @@ public class DataTransportService {
     }
 
     public void setFanSpeed(Enums.FanSpeed value) {
-        onectaConnectionClient.setFanSpeed(unitId, getEmbeddedId(), getCurrentOperationMode(), value);
+        getConnectionClient().setFanSpeed(unitId, getEmbeddedId(), getCurrentOperationMode(), value);
     }
 
     public Enums.FanMovementHor getCurrentFanDirectionHor() {
@@ -154,15 +156,15 @@ public class DataTransportService {
     }
 
     public void setCurrentFanDirection(Enums.FanMovement value) {
-        onectaConnectionClient.setCurrentFanDirection(unitId, getEmbeddedId(), getCurrentOperationMode(), value);
+        getConnectionClient().setCurrentFanDirection(unitId, getEmbeddedId(), getCurrentOperationMode(), value);
     }
 
     public void setCurrentFanDirectionHor(Enums.FanMovementHor value) {
-        onectaConnectionClient.setCurrentFanDirectionHor(unitId, getEmbeddedId(), getCurrentOperationMode(), value);
+        getConnectionClient().setCurrentFanDirectionHor(unitId, getEmbeddedId(), getCurrentOperationMode(), value);
     }
 
     public void setCurrentFanDirectionVer(Enums.FanMovementVer value) {
-        onectaConnectionClient.setCurrentFanDirectionVer(unitId, getEmbeddedId(), getCurrentOperationMode(), value);
+        getConnectionClient().setCurrentFanDirectionVer(unitId, getEmbeddedId(), getCurrentOperationMode(), value);
     }
 
     public String getPowerOnOff() {
@@ -182,11 +184,11 @@ public class DataTransportService {
     }
 
     public void setPowerOnOff(Enums.OnOff value) {
-        onectaConnectionClient.setPowerOnOff(unitId, getEmbeddedId(), value);
+        getConnectionClient().setPowerOnOff(unitId, getEmbeddedId(), value);
     }
 
     public void setPowerfulModeOnOff(Enums.OnOff value) {
-        onectaConnectionClient.setPowerfulModeOnOff(unitId, getEmbeddedId(), value);
+        getConnectionClient().setPowerfulModeOnOff(unitId, getEmbeddedId(), value);
     }
 
     public String getEconoMode() {
@@ -197,7 +199,7 @@ public class DataTransportService {
     }
 
     public void setEconoMode(Enums.OnOff value) {
-        onectaConnectionClient.setEconoMode(unitId, getEmbeddedId(), value);
+        getConnectionClient().setEconoMode(unitId, getEmbeddedId(), value);
     }
 
     public String getUnitName() {
@@ -220,7 +222,7 @@ public class DataTransportService {
 
     public void setCurrentTemperatureSet(float value) {
         if (value <= getCurrentTemperatureSetMax().floatValue())
-            onectaConnectionClient.setCurrentTemperatureRoomSet(unitId, getEmbeddedId(), getCurrentOperationMode(),
+            getConnectionClient().setCurrentTemperatureRoomSet(unitId, getEmbeddedId(), getCurrentOperationMode(),
                     value);
     }
 
@@ -274,7 +276,7 @@ public class DataTransportService {
 
     public void setCurrentTankTemperatureSet(float value) {
         if (value <= getCurrentTankTemperatureSetMax().floatValue())
-            onectaConnectionClient.setCurrentTemperatureHotWaterSet(unitId, getEmbeddedId(), getCurrentOperationMode(),
+            getConnectionClient().setCurrentTemperatureHotWaterSet(unitId, getEmbeddedId(), getCurrentOperationMode(),
                     value);
     }
 
@@ -327,7 +329,7 @@ public class DataTransportService {
     }
 
     public void setSetpointLeavingWaterTemperature(float value) {
-        onectaConnectionClient.setSetpointLeavingWaterTemperature(unitId, getEmbeddedId(), getCurrentOperationMode(),
+        getConnectionClient().setSetpointLeavingWaterTemperature(unitId, getEmbeddedId(), getCurrentOperationMode(),
                 value);
     }
 
@@ -344,7 +346,7 @@ public class DataTransportService {
     }
 
     public void setSetpointLeavingWaterOffset(float value) {
-        onectaConnectionClient.setSetpointLeavingWaterOffset(unitId, getEmbeddedId(), getCurrentOperationMode(), value);
+        getConnectionClient().setSetpointLeavingWaterOffset(unitId, getEmbeddedId(), getCurrentOperationMode(), value);
     }
 
     public Number getIndoorTemperature() {
@@ -401,7 +403,7 @@ public class DataTransportService {
     }
 
     public void setStreamerMode(Enums.OnOff value) {
-        onectaConnectionClient.setStreamerMode(unitId, getEmbeddedId(), value);
+        getConnectionClient().setStreamerMode(unitId, getEmbeddedId(), value);
     }
 
     public String getHolidayMode() {
@@ -426,7 +428,7 @@ public class DataTransportService {
     }
 
     public void setHolidayMode(Enums.OnOff value) {
-        onectaConnectionClient.setHolidayMode(unitId, getEmbeddedId(), value);
+        getConnectionClient().setHolidayMode(unitId, getEmbeddedId(), value);
     }
 
     public Float[] getConsumptionCoolingDay() {

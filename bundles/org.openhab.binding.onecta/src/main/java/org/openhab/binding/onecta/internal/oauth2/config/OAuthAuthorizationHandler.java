@@ -24,14 +24,14 @@ import org.openhab.binding.onecta.internal.oauth2.config.exception.OngoingAuthor
 @NonNullByDefault
 public interface OAuthAuthorizationHandler {
     /**
-     * Begins the authorization process after the user provided client ID, client secret and a bridge ID.
+     * Begins the authorization process after the user provided client ID and client secret.
      *
      * @param clientId Client ID.
      * @param clientSecret Client secret.
-     * @param email E-mail address identifying the account to authorize.
+     * @param handle The service handle identifying the account to authorize.
      * @throws OngoingAuthorizationException if there already is an ongoing authorization.
      */
-    void beginAuthorization(String clientId, String clientSecret, String email);
+    void beginAuthorization(String clientId, String clientSecret, String handle);
 
     /**
      * Creates the authorization URL for the ongoing authorization.
@@ -60,9 +60,9 @@ public interface OAuthAuthorizationHandler {
     /**
      * Gets the access token from persistent storage.
      *
-     * @param email E-mail address for which the access token is requested.
+     * @param handle The service handle for which the access token is requested.
      * @return The access token.
      * @throws OAuthException if the access token cannot be obtained.
      */
-    String getAccessToken(String email);
+    String getAccessToken(String handle);
 }

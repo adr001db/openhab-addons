@@ -22,11 +22,8 @@ import java.util.concurrent.TimeUnit;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
-import org.openhab.binding.onecta.internal.OnectaConfiguration;
-import org.openhab.binding.onecta.internal.OnectaTranslationProvider;
 import org.openhab.binding.onecta.internal.api.OnectaConnectionClient;
 import org.openhab.binding.onecta.internal.api.dto.units.Unit;
-import org.openhab.binding.onecta.internal.api.dto.units.Units;
 import org.openhab.binding.onecta.internal.exception.DaikinCommunicationException;
 import org.openhab.binding.onecta.internal.service.DeviceDiscoveryService;
 import org.openhab.core.thing.*;
@@ -48,36 +45,19 @@ public class OnectaBridgeHandler extends BaseBridgeHandler {
 
     private @Nullable ScheduledFuture<?> pollingJob;
 
-    private Units units = new Units();
-    private OnectaConnectionClient onectaConnectionClient;
-    private OnectaConfiguration onectaConfiguration;
+    private final OnectaConnectionClient onectaConnectionClient;
+
+    public OnectaBridgeHandler(Bridge bridge, OnectaConnectionClient onectaConnectionClient) {
+        super(bridge);
+        this.onectaConnectionClient = onectaConnectionClient;
+    }
+
+    public OnectaConnectionClient getConnectionClient() {
+        return onectaConnectionClient;
+    }
 
     public List<Unit> getUnits() {
         return onectaConnectionClient.getUnits().getAll();
-    }
-
-    public OnectaTranslationProvider getOnectaTranslationProvider() {
-        return onectaConfiguration.getTranslation();
-    }
-
-    private @Nullable DeviceDiscoveryService deviceDiscoveryService;
-
-    /**
-     * Defines a runnable for a discovery
-     */
-    Runnable runnable = new Runnable() {
-        @Override
-        public void run() {
-            if (deviceDiscoveryService != null) {
-                deviceDiscoveryService.startScan();
-            }
-        }
-    };
-
-    public OnectaBridgeHandler(Bridge bridge, OnectaConfiguration onectaConfiguration) {
-        super(bridge);
-        this.onectaConfiguration = onectaConfiguration;
-        onectaConnectionClient = onectaConfiguration.getOnectaConnectionClient();
     }
 
     @Override
@@ -87,7 +67,7 @@ public class OnectaBridgeHandler extends BaseBridgeHandler {
     @Override
     public void initialize() {
         logger.debug("initialize.");
-        syncStatus();
+        updateStatus(ThingStatus.UNKNOWN);
 
         pollingJob = scheduler.scheduleWithFixedDelay(this::pollDevices, 0,
                 Integer.parseInt(thing.getConfiguration().get(CONFIG_PAR_REFRESHINTERVAL).toString()),
@@ -104,23 +84,14 @@ public class OnectaBridgeHandler extends BaseBridgeHandler {
         }
     }
 
-    private void syncStatus() {
-        updateStatus(ThingStatus.UNKNOWN);
-        if (onectaConnectionClient.isOnline()) {
-            updateStatus(ThingStatus.ONLINE);
-        } else {
-            onectaConfiguration.getOnectaConnectionClient().openConnecttion();
-            updateStatus(ThingStatus.UNKNOWN, ThingStatusDetail.OFFLINE.COMMUNICATION_ERROR,
-                    "@text/offline.communication-error");
-        }
+    @Override
+    public void handleRemoval() {
+        onectaConnectionClient.removeTokens();
+        super.handleRemoval();
     }
 
     private void pollDevices() {
         logger.debug("pollDevices.");
-
-        if (!onectaConnectionClient.isOnline()) {
-            syncStatus();
-        }
 
         try {
             onectaConnectionClient.refreshUnitsData();
@@ -147,10 +118,6 @@ public class OnectaBridgeHandler extends BaseBridgeHandler {
                 }
             }
         }
-    }
-
-    public void setDiscoveryService(DeviceDiscoveryService deviceDiscoveryService) {
-        this.deviceDiscoveryService = deviceDiscoveryService;
     }
 
     @Override

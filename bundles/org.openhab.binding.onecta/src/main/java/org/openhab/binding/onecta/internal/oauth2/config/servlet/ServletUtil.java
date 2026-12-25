@@ -12,7 +12,14 @@
  */
 package org.openhab.binding.onecta.internal.oauth2.config.servlet;
 
+import static org.openhab.binding.onecta.internal.constants.OnectaBridgeConstants.THING_TYPE_BRIDGE;
+
+import java.util.List;
+
 import org.eclipse.jdt.annotation.NonNullByDefault;
+import org.openhab.core.thing.Thing;
+import org.openhab.core.thing.ThingRegistry;
+import org.openhab.core.thing.ThingUID;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -25,6 +32,14 @@ import jakarta.servlet.http.HttpServletRequest;
 public final class ServletUtil {
     private ServletUtil() {
         throw new UnsupportedOperationException();
+    }
+
+    /**
+     * Gets the UIDs of all Onecta account bridges.
+     */
+    public static List<ThingUID> getAccountBridgeUids(ThingRegistry thingRegistry) {
+        return thingRegistry.stream().filter(thing -> THING_TYPE_BRIDGE.equals(thing.getThingTypeUID()))
+                .map(Thing::getUID).toList();
     }
 
     /**

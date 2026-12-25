@@ -17,11 +17,11 @@ import java.time.temporal.ChronoUnit;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
-import org.openhab.binding.onecta.internal.constants.OnectaBridgeConstants;
 import org.openhab.binding.onecta.internal.oauth2.auth.OAuthException;
 import org.openhab.binding.onecta.internal.oauth2.config.OAuthAuthorizationHandler;
 import org.openhab.binding.onecta.internal.oauth2.config.exception.NoOngoingAuthorizationException;
 import org.openhab.binding.onecta.internal.oauth2.config.exception.OngoingAuthorizationException;
+import org.openhab.core.thing.ThingRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -42,20 +42,22 @@ public final class ForwardToLoginServlet extends AbstractRedirectionServlet {
     public static final String CLIENT_ID_PARAMETER_NAME = "clientId";
     public static final String CLIENT_SECRET_PARAMETER_NAME = "clientSecret";
     public static final String RETURN_URL_PARAMETER_NAME = "returnUrl";
-    public static final String BRIDGE_ID_PARAMETER_NAME = "bridgeId";
-    public static final String EMAIL_PARAMETER_NAME = "email";
+    public static final String BRIDGE_UID_PARAMETER_NAME = "bridgeUid";
 
     private final Logger logger = LoggerFactory.getLogger(ForwardToLoginServlet.class);
 
     private final OAuthAuthorizationHandler authorizationHandler;
+    private final ThingRegistry thingRegistry;
 
     /**
      * Creates a new {@link ForwardToLoginServlet}.
      *
      * @param authorizationHandler Handler implementing the OAuth authorization process.
+     * @param thingRegistry openHAB thing registry.
      */
-    public ForwardToLoginServlet(OAuthAuthorizationHandler authorizationHandler) {
+    public ForwardToLoginServlet(OAuthAuthorizationHandler authorizationHandler, ThingRegistry thingRegistry) {
         this.authorizationHandler = authorizationHandler;
+        this.thingRegistry = thingRegistry;
     }
 
     @Override
@@ -76,9 +78,15 @@ public final class ForwardToLoginServlet extends AbstractRedirectionServlet {
         }
         clientSecret = clientSecret.strip();
 
+        String bridgeUid = request.getParameter(BRIDGE_UID_PARAMETER_NAME);
+        if (ServletUtil.getAccountBridgeUids(thingRegistry).stream()
+                .noneMatch(uid -> uid.getAsString().equals(bridgeUid))) {
+            logger.warn("Request does not refer to an existing Onecta account bridge.");
+            return getErrorRedirectionUrl(PairAccountServlet.UNKNOWN_BRIDGE_PARAMETER_NAME);
+        }
+
         try {
-            authorizationHandler.beginAuthorization(clientId, clientSecret,
-                    OnectaBridgeConstants.OAUTH2_SERVICE_HANDLE);
+            authorizationHandler.beginAuthorization(clientId, clientSecret, bridgeUid);
         } catch (OngoingAuthorizationException e) {
             logger.warn("Cannot begin new authorization process while another one is still running.");
             return getErrorRedirectUrlWithExpiryTime(e.getOngoingAuthorizationExpiryTimestamp());

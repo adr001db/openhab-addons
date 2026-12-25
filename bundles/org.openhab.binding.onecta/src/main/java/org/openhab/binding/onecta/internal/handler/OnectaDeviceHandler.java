@@ -17,11 +17,9 @@ import static org.openhab.binding.onecta.internal.constants.OnectaClimateControl
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Optional;
-import java.util.concurrent.ScheduledFuture;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
-import org.openhab.binding.onecta.internal.OnectaConfiguration;
 import org.openhab.binding.onecta.internal.api.Enums;
 import org.openhab.binding.onecta.internal.service.ChannelsRefreshDelay;
 import org.openhab.binding.onecta.internal.service.DataTransportService;
@@ -48,18 +46,13 @@ public class OnectaDeviceHandler extends AbstractOnectaHandler {
     public static final String PROPERTY_AC_NAME = "name";
     private final Logger logger = LoggerFactory.getLogger(OnectaDeviceHandler.class);
 
-    private @Nullable OnectaConfiguration onectaConfiguration;
-
-    private @Nullable ScheduledFuture<?> pollingJob;
-
     private final DataTransportService dataTransService;
     private @Nullable ChannelsRefreshDelay channelsRefreshDelay;
 
-    public OnectaDeviceHandler(Thing thing, OnectaConfiguration onectaConfiguration) {
+    public OnectaDeviceHandler(Thing thing) {
         super(thing);
-        this.onectaConfiguration = onectaConfiguration;
         this.dataTransService = new DataTransportService(getUnitID(), Enums.ManagementPoint.CLIMATECONTROL,
-                onectaConfiguration.getOnectaConnectionClient());
+                this::getConnectionClient);
     }
 
     @Override
@@ -145,10 +138,12 @@ public class OnectaDeviceHandler extends AbstractOnectaHandler {
     public void initialize() {
         channelsRefreshDelay = new ChannelsRefreshDelay(
                 Long.parseLong(thing.getConfiguration().get("refreshDelay").toString()) * 1000);
+        updateStatus(ThingStatus.UNKNOWN);
+        thing.setProperty(PROPERTY_AC_NAME, "");
+        dataTransService.refreshUnit();
         if (dataTransService.isAvailable()) {
             refreshDevice();
         }
-        thing.setProperty(CHANNEL_AC_NAME, "");
     }
 
     @Override
@@ -279,15 +274,8 @@ public class OnectaDeviceHandler extends AbstractOnectaHandler {
             updateState(CHANNEL_AC_ENERGY_COOLING_CURRENT_YEAR, getEnergyCoolingCurrentYear());
 
         } else {
-            updateStatus(ThingStatus.UNKNOWN, ThingStatusDetail.CONFIGURATION_ERROR,
-                    onectaConfiguration.getTranslation().getText("unknown.unitid-not-exists"));
-            getThing().setProperty(PROPERTY_AC_NAME,
-                    onectaConfiguration.getTranslation().getText("unknown.unitid-not-exists"));
+            updateStatus(ThingStatus.UNKNOWN, ThingStatusDetail.CONFIGURATION_ERROR, "@text/unknown.unitid-not-exists");
         }
-    }
-
-    private State getRawData() {
-        return TypeHandler.stringType(dataTransService.getRawData());
     }
 
     private State getPowerOnOff() {

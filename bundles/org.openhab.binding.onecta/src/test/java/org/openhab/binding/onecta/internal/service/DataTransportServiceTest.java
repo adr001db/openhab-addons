@@ -16,10 +16,10 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import java.io.IOException;
-import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.List;
 import java.util.Objects;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -50,7 +50,7 @@ public class DataTransportServiceTest {
     private DataTransportService dataTransportService;
     private String jsonString;
     private static JsonArray rawData = new JsonArray();
-    private static Units onectaData = new Units();
+    private static Units onectaData = new Units(List.of());
 
     @Mock
     private OnectaConnectionClient onectaConnectionClientMock;
@@ -61,21 +61,14 @@ public class DataTransportServiceTest {
         jsonString = new String(Files.readAllBytes(Paths.get("src/test/resources/aircoUnits.json")),
                 StandardCharsets.UTF_8);
         rawData = JsonParser.parseString(jsonString).getAsJsonArray();
-        onectaData.getAll().clear();
-        for (int i = 0; i < rawData.size(); i++) {
-            onectaData.getAll()
-                    .add(Objects.requireNonNull(new Gson().fromJson(rawData.get(i).getAsJsonObject(), Unit.class)));
-        }
+        onectaData = new Units(List.of(new Gson().fromJson(jsonString, Unit[].class)));
     }
 
     @Test
-    public void firstClimateControlTest() throws NoSuchFieldException, IllegalAccessException {
+    public void firstClimateControlTest() {
         final String UNITID = "1ce8c13f-5271-4343-ac9f-a1b2c3d4e5f6";
         dataTransportService = new DataTransportService(UNITID, Enums.ManagementPoint.CLIMATECONTROL,
-                onectaConnectionClientMock);
-        Field privateField = DataTransportService.class.getDeclaredField("onectaConnectionClient");
-        privateField.setAccessible(true);
-        privateField.set(dataTransportService, onectaConnectionClientMock);
+                () -> onectaConnectionClientMock);
 
         when(onectaConnectionClientMock.getUnit(UNITID)).thenReturn(onectaData.findById(UNITID));
 
@@ -127,13 +120,10 @@ public class DataTransportServiceTest {
     }
 
     @Test
-    public void secondClimateControlTest() throws NoSuchFieldException, IllegalAccessException {
+    public void secondClimateControlTest() {
         final String UNITID = "5e41c4af-a5b8-4175-ac76-a1b2c3d4e5f6";
         dataTransportService = new DataTransportService(UNITID, Enums.ManagementPoint.CLIMATECONTROL,
-                onectaConnectionClientMock);
-        Field privateField = DataTransportService.class.getDeclaredField("onectaConnectionClient");
-        privateField.setAccessible(true);
-        privateField.set(dataTransportService, onectaConnectionClientMock);
+                () -> onectaConnectionClientMock);
         when(onectaConnectionClientMock.getUnit(UNITID)).thenReturn(onectaData.findById(UNITID));
 
         dataTransportService.refreshUnit();
@@ -145,13 +135,10 @@ public class DataTransportServiceTest {
     }
 
     @Test
-    public void firstGatewayControlTest() throws NoSuchFieldException, IllegalAccessException {
+    public void firstGatewayControlTest() {
         final String UNITID = "1ce8c13f-5271-4343-ac9f-a1b2c3d4e5f6";
         dataTransportService = new DataTransportService(UNITID, Enums.ManagementPoint.GATEWAY,
-                onectaConnectionClientMock);
-        Field privateField = DataTransportService.class.getDeclaredField("onectaConnectionClient");
-        privateField.setAccessible(true);
-        privateField.set(dataTransportService, onectaConnectionClientMock);
+                () -> onectaConnectionClientMock);
 
         when(onectaConnectionClientMock.getUnit(UNITID)).thenReturn(onectaData.findById(UNITID));
 
@@ -176,13 +163,10 @@ public class DataTransportServiceTest {
     }
 
     @Test
-    public void firstIndoorunitTest() throws NoSuchFieldException, IllegalAccessException {
+    public void firstIndoorunitTest() {
         final String UNITID = "1ce8c13f-5271-4343-ac9f-a1b2c3d4e5f6";
         dataTransportService = new DataTransportService(UNITID, Enums.ManagementPoint.INDOORUNIT,
-                onectaConnectionClientMock);
-        Field privateField = DataTransportService.class.getDeclaredField("onectaConnectionClient");
-        privateField.setAccessible(true);
-        privateField.set(dataTransportService, onectaConnectionClientMock);
+                () -> onectaConnectionClientMock);
 
         when(onectaConnectionClientMock.getUnit(UNITID)).thenReturn(onectaData.findById(UNITID));
 
@@ -215,13 +199,10 @@ public class DataTransportServiceTest {
     }
 
     @Test
-    public void hotWaterTankCLIMATECONTROLTest() throws NoSuchFieldException, IllegalAccessException {
+    public void hotWaterTankCLIMATECONTROLTest() {
         final String UNITID = "c9cd8376-a32d-423b-acff-a1b2c3d4e5f6";
         dataTransportService = new DataTransportService(UNITID, Enums.ManagementPoint.WATERTANK,
-                onectaConnectionClientMock);
-        Field privateField = DataTransportService.class.getDeclaredField("onectaConnectionClient");
-        privateField.setAccessible(true);
-        privateField.set(dataTransportService, onectaConnectionClientMock);
+                () -> onectaConnectionClientMock);
         when(onectaConnectionClientMock.getUnit(UNITID)).thenReturn(onectaData.findById(UNITID));
 
         dataTransportService.refreshUnit();
@@ -247,8 +228,7 @@ public class DataTransportServiceTest {
         assertEquals(null, dataTransportService.getHolidayMode());
 
         dataTransportService = new DataTransportService("c9cd8376-a32d-423b-acff-a1b2c3d4e5f6",
-                Enums.ManagementPoint.CLIMATECONTROL, onectaConnectionClientMock);
-        privateField.set(dataTransportService, onectaConnectionClientMock);
+                Enums.ManagementPoint.CLIMATECONTROL, () -> onectaConnectionClientMock);
         when(onectaConnectionClientMock.getUnit("c9cd8376-a32d-423b-acff-a1b2c3d4e5f6"))
                 .thenReturn(onectaData.findById("c9cd8376-a32d-423b-acff-a1b2c3d4e5f6"));
         dataTransportService.refreshUnit();
@@ -265,14 +245,11 @@ public class DataTransportServiceTest {
     }
 
     @Test
-    public void settersClimatecontrolTest() throws NoSuchFieldException, IllegalAccessException {
+    public void settersClimatecontrolTest() {
         final String UNITID = "1ce8c13f-5271-4343-ac9f-a1b2c3d4e5f6";
         final Enums.ManagementPoint MANAGEMENTPOINT = Enums.ManagementPoint.CLIMATECONTROL;
 
-        dataTransportService = new DataTransportService(UNITID, MANAGEMENTPOINT, onectaConnectionClientMock);
-        Field privateField = DataTransportService.class.getDeclaredField("onectaConnectionClient");
-        privateField.setAccessible(true);
-        privateField.set(dataTransportService, onectaConnectionClientMock);
+        dataTransportService = new DataTransportService(UNITID, MANAGEMENTPOINT, () -> onectaConnectionClientMock);
         when(onectaConnectionClientMock.getUnit(UNITID)).thenReturn(onectaData.findById(UNITID));
 
         dataTransportService.refreshUnit();
@@ -319,14 +296,11 @@ public class DataTransportServiceTest {
     }
 
     @Test
-    public void settersWaterTankCLIMATECONTROLTest() throws NoSuchFieldException, IllegalAccessException {
+    public void settersWaterTankCLIMATECONTROLTest() {
         final String UNITID = "c9cd8376-a32d-423b-acff-a1b2c3d4e5f6";
         final Enums.ManagementPoint MANAGEMENTPOINT = Enums.ManagementPoint.WATERTANK;
 
-        dataTransportService = new DataTransportService(UNITID, MANAGEMENTPOINT, onectaConnectionClientMock);
-        Field privateField = DataTransportService.class.getDeclaredField("onectaConnectionClient");
-        privateField.setAccessible(true);
-        privateField.set(dataTransportService, onectaConnectionClientMock);
+        dataTransportService = new DataTransportService(UNITID, MANAGEMENTPOINT, () -> onectaConnectionClientMock);
         when(onectaConnectionClientMock.getUnit(UNITID)).thenReturn(onectaData.findById(UNITID));
 
         dataTransportService.refreshUnit();
@@ -346,7 +320,7 @@ public class DataTransportServiceTest {
     }
 
     @Test
-    public void climateControlWithoutOperationModeTest() throws NoSuchFieldException, IllegalAccessException {
+    public void climateControlWithoutOperationModeTest() {
         final String unitId = "1ce8c13f-5271-4343-ac9f-a1b2c3d4e5f6";
         JsonObject unitJson = null;
         for (int i = 0; i < rawData.size(); i++) {
@@ -361,7 +335,7 @@ public class DataTransportServiceTest {
         Unit unitWithoutOperationMode = Objects.requireNonNull(new Gson().fromJson(unitJson, Unit.class));
 
         dataTransportService = new DataTransportService(unitId, Enums.ManagementPoint.CLIMATECONTROL,
-                onectaConnectionClientMock);
+                () -> onectaConnectionClientMock);
         when(onectaConnectionClientMock.getUnit(unitId)).thenReturn(unitWithoutOperationMode);
         dataTransportService.refreshUnit();
 
@@ -380,12 +354,22 @@ public class DataTransportServiceTest {
     public void climateControlWithoutFanControlTest() {
         final String unitId = "c9cd8376-a32d-423b-acff-a1b2c3d4e5f6";
         dataTransportService = new DataTransportService(unitId, Enums.ManagementPoint.CLIMATECONTROL,
-                onectaConnectionClientMock);
+                () -> onectaConnectionClientMock);
         when(onectaConnectionClientMock.getUnit(unitId)).thenReturn(onectaData.findById(unitId));
         dataTransportService.refreshUnit();
 
         assertEquals(Enums.FanMovementHor.NOTAVAILABLE, dataTransportService.getCurrentFanDirectionHor());
         assertEquals(Enums.FanMovementVer.NOTAVAILABLE, dataTransportService.getCurrentFanDirectionVer());
         assertNull(dataTransportService.getCurrentFanDirection());
+    }
+
+    @Test
+    public void unitIsNotAvailableWithoutBridge() {
+        dataTransportService = new DataTransportService("1ce8c13f-5271-4343-ac9f-a1b2c3d4e5f6",
+                Enums.ManagementPoint.CLIMATECONTROL, () -> null);
+
+        dataTransportService.refreshUnit();
+
+        assertFalse(dataTransportService.isAvailable());
     }
 }

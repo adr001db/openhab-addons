@@ -20,11 +20,9 @@ import static org.openhab.binding.onecta.internal.constants.OnectaWaterTankConst
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Optional;
-import java.util.concurrent.ScheduledFuture;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
-import org.openhab.binding.onecta.internal.OnectaConfiguration;
 import org.openhab.binding.onecta.internal.api.Enums;
 import org.openhab.binding.onecta.internal.service.ChannelsRefreshDelay;
 import org.openhab.binding.onecta.internal.service.DataTransportService;
@@ -53,18 +51,13 @@ public class OnectaWaterTankHandler extends AbstractOnectaHandler {
 
     private final Logger logger = LoggerFactory.getLogger(OnectaWaterTankHandler.class);
 
-    private @Nullable OnectaConfiguration onectaConfiguration;
-
-    private @Nullable ScheduledFuture<?> pollingJob;
-
     private final DataTransportService dataTransService;
     private @Nullable ChannelsRefreshDelay channelsRefreshDelay;
 
-    public OnectaWaterTankHandler(Thing thing, OnectaConfiguration onectaConfiguration) {
+    public OnectaWaterTankHandler(Thing thing) {
         super(thing);
-        this.onectaConfiguration = onectaConfiguration;
         dataTransService = new DataTransportService(getUnitID(), Enums.ManagementPoint.WATERTANK,
-                onectaConfiguration.getOnectaConnectionClient());
+                this::getConnectionClient);
     }
 
     @Override
@@ -100,10 +93,12 @@ public class OnectaWaterTankHandler extends AbstractOnectaHandler {
     public void initialize() {
         channelsRefreshDelay = new ChannelsRefreshDelay(
                 Long.parseLong(thing.getConfiguration().get("refreshDelay").toString()) * 1000);
+        updateStatus(ThingStatus.UNKNOWN);
+        thing.setProperty(PROPERTY_HWT_NAME, "");
+        dataTransService.refreshUnit();
         if (dataTransService.isAvailable()) {
             refreshDevice();
         }
-        thing.setProperty(PROPERTY_HWT_NAME, "");
     }
 
     @Override
@@ -178,10 +173,7 @@ public class OnectaWaterTankHandler extends AbstractOnectaHandler {
             updateState(CHANNEL_AC_ENERGY_HEATING_CURRENT_DAY, getEnergyHeatingCurrentDay());
             updateState(CHANNEL_AC_ENERGY_HEATING_CURRENT_YEAR, getEnergyHeatingCurrentYear());
         } else {
-            updateStatus(ThingStatus.UNKNOWN, ThingStatusDetail.CONFIGURATION_ERROR,
-                    onectaConfiguration.getTranslation().getText("unknown.unitid-not-exists"));
-            getThing().setProperty(PROPERTY_HWT_NAME,
-                    onectaConfiguration.getTranslation().getText("unknown.unitid-not-exists"));
+            updateStatus(ThingStatus.UNKNOWN, ThingStatusDetail.CONFIGURATION_ERROR, "@text/unknown.unitid-not-exists");
         }
     }
 

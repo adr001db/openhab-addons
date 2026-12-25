@@ -13,13 +13,9 @@
 package org.openhab.binding.onecta.internal.oauth2.auth;
 
 import java.io.IOException;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Optional;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
-import org.eclipse.jdt.annotation.Nullable;
-import org.openhab.core.auth.client.oauth2.AccessTokenRefreshListener;
 import org.openhab.core.auth.client.oauth2.AccessTokenResponse;
 import org.openhab.core.auth.client.oauth2.OAuthClientService;
 import org.openhab.core.auth.client.oauth2.OAuthFactory;
@@ -41,7 +37,6 @@ public final class OpenHabOAuthTokenRefresher implements OAuthTokenRefresher {
     private final Logger logger = LoggerFactory.getLogger(OpenHabOAuthTokenRefresher.class);
 
     private final OAuthFactory oauthFactory;
-    private Map<String, @Nullable AccessTokenRefreshListener> listenerByServiceHandle = new HashMap<>();
 
     @Activate
     public OpenHabOAuthTokenRefresher(@Reference OAuthFactory oauthFactory) {
@@ -49,44 +44,7 @@ public final class OpenHabOAuthTokenRefresher implements OAuthTokenRefresher {
     }
 
     @Override
-    public void setRefreshListener(OAuthTokenRefreshListener listener, String serviceHandle) {
-        final AccessTokenRefreshListener refreshListener = tokenResponse -> {
-            final String accessToken = tokenResponse.getAccessToken();
-            if (accessToken == null) {
-                // Fail without exception to ensure that the OAuthClientService notifies all listeners.
-                logger.warn("Ignoring access token response without access token.");
-            } else {
-                listener.onNewAccessToken(accessToken);
-            }
-        };
-
-        OAuthClientService clientService = getOAuthClientService(serviceHandle);
-        clientService.addAccessTokenRefreshListener(refreshListener);
-        listenerByServiceHandle.put(serviceHandle, refreshListener);
-    }
-
-    @Override
-    public void unsetRefreshListener(String serviceHandle) {
-        final AccessTokenRefreshListener refreshListener = listenerByServiceHandle.get(serviceHandle);
-        if (refreshListener != null) {
-            try {
-                OAuthClientService clientService = getOAuthClientService(serviceHandle);
-                clientService.removeAccessTokenRefreshListener(refreshListener);
-            } catch (OAuthException e) {
-                logger.warn("Failed to remove refresh listener: OAuth client service is unavailable. Cause: {}",
-                        e.getMessage());
-            }
-        }
-        listenerByServiceHandle.remove(serviceHandle);
-    }
-
-    @Override
     public void refreshToken(String serviceHandle) {
-        if (listenerByServiceHandle.get(serviceHandle) == null) {
-            logger.warn("Token refreshing was requested but there is no token refresh listener registered!");
-            return;
-        }
-
         OAuthClientService clientService = getOAuthClientService(serviceHandle);
         refreshAccessToken(clientService);
     }

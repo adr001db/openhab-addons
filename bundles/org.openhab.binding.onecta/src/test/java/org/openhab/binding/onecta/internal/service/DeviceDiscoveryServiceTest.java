@@ -69,7 +69,7 @@ public class DeviceDiscoveryServiceTest {
     @Mock
     private DiscoveryListener discoveryListenerMock;
 
-    private DeviceDiscoveryService discoveryService = new DeviceDiscoveryService();
+    private DeviceDiscoveryService discoveryService;
 
     @BeforeEach
     public void setUp() throws IOException {
@@ -79,10 +79,10 @@ public class DeviceDiscoveryServiceTest {
 
         when(bridgeHandlerMock.getThing()).thenReturn(bridgeMock);
         when(bridgeMock.getUID()).thenReturn(BRIDGE_UID);
-        when(bridgeHandlerMock.getOnectaTranslationProvider()).thenReturn(translationProviderMock);
         when(translationProviderMock.getText(eq("discovery.found.thing.inbox"), any(), any())).thenAnswer(
                 invocation -> "Daikin Onecta " + invocation.getArgument(1) + " " + invocation.getArgument(2));
 
+        discoveryService = new DeviceDiscoveryService(translationProviderMock);
         discoveryService.setThingHandler(bridgeHandlerMock);
     }
 

@@ -23,8 +23,6 @@ import org.openhab.core.library.types.StringType;
 import org.openhab.core.types.State;
 import org.openhab.core.types.UnDefType;
 
-import com.google.gson.JsonObject;
-
 /**
  *
  * This class is responsible for transforming to a State type
@@ -63,13 +61,6 @@ public class TypeHandler {
     }
 
     public static State stringType(Enums.FanMovementHor value) {
-        if (value == null) {
-            return UnDefType.UNDEF;
-        }
-        return new StringType(value.toString());
-    }
-
-    public static State stringType(JsonObject value) {
         if (value == null) {
             return UnDefType.UNDEF;
         }

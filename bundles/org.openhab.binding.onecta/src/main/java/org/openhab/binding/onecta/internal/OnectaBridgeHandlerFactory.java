@@ -14,23 +14,24 @@ package org.openhab.binding.onecta.internal;
 
 import static org.openhab.binding.onecta.internal.constants.OnectaBridgeConstants.*;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Set;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
-import org.openhab.binding.onecta.internal.handler.*;
+import org.eclipse.jetty.client.HttpClient;
+import org.openhab.binding.onecta.internal.api.OnectaConnectionClient;
+import org.openhab.binding.onecta.internal.handler.OnectaBridgeHandler;
+import org.openhab.binding.onecta.internal.handler.OnectaDeviceHandler;
+import org.openhab.binding.onecta.internal.handler.OnectaGatewayHandler;
+import org.openhab.binding.onecta.internal.handler.OnectaWaterTankHandler;
 import org.openhab.binding.onecta.internal.oauth2.auth.OAuthTokenRefresher;
 import org.openhab.core.io.net.http.HttpClientFactory;
 import org.openhab.core.thing.Bridge;
 import org.openhab.core.thing.Thing;
 import org.openhab.core.thing.ThingTypeUID;
-import org.openhab.core.thing.ThingUID;
 import org.openhab.core.thing.binding.BaseThingHandlerFactory;
 import org.openhab.core.thing.binding.ThingHandler;
 import org.openhab.core.thing.binding.ThingHandlerFactory;
-import org.osgi.framework.ServiceRegistration;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -48,14 +49,14 @@ public class OnectaBridgeHandlerFactory extends BaseThingHandlerFactory {
     private static final Set<ThingTypeUID> SUPPORTED_THING_TYPES_UIDS = Set.of(THING_TYPE_BRIDGE,
             THING_TYPE_CLIMATECONTROL, THING_TYPE_GATEWAY, THING_TYPE_WATERTANK);
 
-    private Map<ThingUID, ServiceRegistration<?>> discoveryServiceRegs = new HashMap<>();
-    private final OnectaConfiguration onectaConfiguration;
+    private final HttpClient httpClient;
+    private final OAuthTokenRefresher tokenRefresher;
 
     @Activate
     public OnectaBridgeHandlerFactory(@Reference HttpClientFactory httpClientFactory,
-            @Reference OAuthTokenRefresher openHabOAuthTokenRefresher,
-            @Reference OnectaTranslationProvider translation) {
-        onectaConfiguration = new OnectaConfiguration(httpClientFactory, openHabOAuthTokenRefresher, translation);
+            @Reference OAuthTokenRefresher tokenRefresher) {
+        this.httpClient = httpClientFactory.getCommonHttpClient();
+        this.tokenRefresher = tokenRefresher;
     }
 
     @Override
@@ -68,28 +69,15 @@ public class OnectaBridgeHandlerFactory extends BaseThingHandlerFactory {
         ThingTypeUID thingTypeUID = thing.getThingTypeUID();
 
         if (thingTypeUID.equals((THING_TYPE_BRIDGE))) {
-            OnectaBridgeHandler bridgeHandler = new OnectaBridgeHandler((Bridge) thing, onectaConfiguration);
-            onectaConfiguration.setBridgeThing(thing);
-            return bridgeHandler;
+            return new OnectaBridgeHandler((Bridge) thing,
+                    new OnectaConnectionClient(httpClient, tokenRefresher, thing.getUID().getAsString()));
         } else if (thingTypeUID.equals(THING_TYPE_CLIMATECONTROL)) {
-            return new OnectaDeviceHandler(thing, onectaConfiguration);
+            return new OnectaDeviceHandler(thing);
         } else if (thingTypeUID.equals((THING_TYPE_GATEWAY))) {
-            return new OnectaGatewayHandler(thing, onectaConfiguration);
+            return new OnectaGatewayHandler(thing);
         } else if (thingTypeUID.equals((THING_TYPE_WATERTANK))) {
-            return new OnectaWaterTankHandler(thing, onectaConfiguration);
+            return new OnectaWaterTankHandler(thing);
         }
         return null;
-    }
-
-    @Override
-    protected void removeHandler(ThingHandler handler) {
-        if (handler.getThing().getThingTypeUID().equals(THING_TYPE_BRIDGE)) {
-            ServiceRegistration<?> serviceReg = this.discoveryServiceRegs.get(handler.getThing().getUID());
-            if (serviceReg != null) {
-                serviceReg.unregister();
-                discoveryServiceRegs.remove(handler.getThing().getUID());
-            }
-        }
-        super.removeHandler(handler);
     }
 }

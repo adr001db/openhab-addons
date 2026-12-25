@@ -14,18 +14,18 @@ package org.openhab.binding.onecta.internal.api;
 
 import static org.openhab.binding.onecta.internal.api.OnectaProperties.*;
 
-import java.util.Objects;
+import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jetty.client.ContentResponse;
+import org.eclipse.jetty.client.HttpClient;
 import org.eclipse.jetty.client.StringRequestContent;
 import org.eclipse.jetty.http.HttpHeader;
 import org.eclipse.jetty.http.HttpMethod;
 import org.eclipse.jetty.http.HttpStatus;
-import org.openhab.binding.onecta.internal.OnectaConfiguration;
 import org.openhab.binding.onecta.internal.api.dto.commands.CommandOnOf;
 import org.openhab.binding.onecta.internal.api.dto.commands.CommandTrueFalse;
 import org.openhab.binding.onecta.internal.api.dto.units.Unit;
@@ -33,16 +33,21 @@ import org.openhab.binding.onecta.internal.api.dto.units.Units;
 import org.openhab.binding.onecta.internal.exception.DaikinCommunicationDataException;
 import org.openhab.binding.onecta.internal.exception.DaikinCommunicationException;
 import org.openhab.binding.onecta.internal.exception.DaikinCommunicationForbiddenException;
+import org.openhab.binding.onecta.internal.oauth2.auth.OAuthException;
+import org.openhab.binding.onecta.internal.oauth2.auth.OAuthTokenRefresher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.google.gson.*;
-import com.google.gson.JsonArray;
+import com.google.gson.Gson;
+import com.google.gson.JsonSyntaxException;
 
 import jakarta.ws.rs.core.MediaType;
 
 /**
- * @author Alexander Drent - Initial contributionF
+ * Client for the Onecta API. Each instance belongs to one account and holds the unit data received last.
+ *
+ * @author Alexander Drent - Initial contribution
+ * @author Christian Schreiner - One client per account
  */
 @NonNullByDefault
 public class OnectaConnectionClient {
@@ -54,44 +59,47 @@ public class OnectaConnectionClient {
     private static final String HTTPHEADER_X_API_KEY_VALUE = "xw6gvOtBHq5b1pyceadRp6rujSNSZdjx2AqT03iC";
     private static final Long REQUEST_TIMEOUT = 60L; // 60 seconds
 
-    private static JsonArray onectaCompleteJsonArrayData = new JsonArray();
-    private static Units onectaUnitsData = new Units();
-    private OnectaSignInClient onectaSignInClient;
-    private OnectaConfiguration onectaConfiguration;
+    private volatile Units units = new Units(List.of());
+    private final HttpClient httpClient;
+    private final OAuthTokenRefresher tokenRefresher;
+    private final String serviceHandle;
 
-    public OnectaConnectionClient(OnectaConfiguration onectaConfiguration) {
-        this.onectaConfiguration = onectaConfiguration;
-        onectaSignInClient = new OnectaSignInClient(onectaConfiguration);
-    }
-
-    public void openConnecttion() {
-        try {
-            onectaSignInClient.SignIn();
-        } catch (DaikinCommunicationException e) {
-            logger.error("Error in OnectaConnectionClient", e);
-        }
+    /**
+     * Creates a new {@link OnectaConnectionClient}.
+     *
+     * @param httpClient HTTP client used for the requests.
+     * @param tokenRefresher Provides the access token.
+     * @param serviceHandle OAuth service handle of the account this client is connected to.
+     */
+    public OnectaConnectionClient(HttpClient httpClient, OAuthTokenRefresher tokenRefresher, String serviceHandle) {
+        this.httpClient = httpClient;
+        this.tokenRefresher = tokenRefresher;
+        this.serviceHandle = serviceHandle;
     }
 
     public Units getUnits() {
-        return onectaUnitsData;
+        return units;
     }
 
-    public void restoreConnecton() throws DaikinCommunicationException {
-        this.fetchAccessToken();
+    /**
+     * Removes the stored tokens. The account has to be paired again afterwards.
+     */
+    public void removeTokens() {
+        tokenRefresher.removeTokensFromStorage(serviceHandle);
     }
 
-    public void fetchAccessToken() throws DaikinCommunicationException {
+    private void fetchAccessToken() throws DaikinCommunicationException {
         logger.debug("Refresh token.");
-
         try {
-            onectaSignInClient.refreshToken();
-        } catch (Throwable e) {
+            tokenRefresher.refreshToken(serviceHandle);
+        } catch (OAuthException e) {
             throw new DaikinCommunicationException(e);
         }
     }
 
-    public Boolean isOnline() {
-        return onectaSignInClient.isOnline();
+    private String getToken() throws DaikinCommunicationException {
+        return tokenRefresher.getAccessTokenFromStorage(serviceHandle)
+                .orElseThrow(() -> new DaikinCommunicationException("No access token available"));
     }
 
     private ContentResponse doBearerRequestGet(Boolean refreshed) throws DaikinCommunicationException {
@@ -99,8 +107,8 @@ public class OnectaConnectionClient {
         logger.debug("doBearerRequestGet : Accesstoken refreshed {}", refreshed.toString());
         try {
             String testUrl = getBaseUrl("");
-            String bearer = String.format(HTTPHEADER_BEARER, onectaSignInClient.getToken());
-            response = onectaConfiguration.getHttpClient().newRequest(testUrl).method(HttpMethod.GET)
+            String bearer = String.format(HTTPHEADER_BEARER, getToken());
+            response = httpClient.newRequest(testUrl).method(HttpMethod.GET)
                     .headers(headers -> headers.put(HttpHeader.AUTHORIZATION, bearer)
                             .put(HttpHeader.USER_AGENT, USER_AGENT_VALUE)
                             .put(HTTPHEADER_X_API_KEY, HTTPHEADER_X_API_KEY_VALUE))
@@ -137,8 +145,8 @@ public class OnectaConnectionClient {
     private ContentResponse doBearerRequestPatch(String url, Object body, Boolean refreshed) {
         ContentResponse response = null;
         try {
-            String bearer = String.format(HTTPHEADER_BEARER, onectaSignInClient.getToken());
-            response = onectaConfiguration.getHttpClient().newRequest(url).method(HttpMethod.PATCH)
+            String bearer = String.format(HTTPHEADER_BEARER, getToken());
+            response = httpClient.newRequest(url).method(HttpMethod.PATCH)
                     .body(new StringRequestContent(MediaType.APPLICATION_JSON, new Gson().toJson(body)))
                     .headers(headers -> headers.put(HttpHeader.AUTHORIZATION, bearer)
                             .put(HttpHeader.USER_AGENT, USER_AGENT_VALUE)
@@ -178,12 +186,11 @@ public class OnectaConnectionClient {
         logger.trace("Response body: {}", responseString);
         if (response.getStatus() == HttpStatus.OK_200) {
             try {
-                onectaCompleteJsonArrayData = JsonParser.parseString(responseString).getAsJsonArray();
-                onectaUnitsData.getAll().clear();
-                for (int i = 0; i < onectaCompleteJsonArrayData.size(); i++) {
-                    onectaUnitsData.getAll().add(Objects.requireNonNull(
-                            new Gson().fromJson(onectaCompleteJsonArrayData.get(i).getAsJsonObject(), Unit.class)));
+                Unit[] receivedUnits = new Gson().fromJson(responseString, Unit[].class);
+                if (receivedUnits == null) {
+                    throw new DaikinCommunicationDataException("Empty response from Onecta received");
                 }
+                units = new Units(List.of(receivedUnits));
             } catch (JsonSyntaxException ex) {
                 logger.error("Response body: {}", responseString);
                 throw new DaikinCommunicationDataException(
@@ -196,19 +203,7 @@ public class OnectaConnectionClient {
     }
 
     public Unit getUnit(String unitId) {
-        return onectaUnitsData.findById(unitId);
-    }
-
-    public JsonObject getRawData(String unitId) {
-        JsonObject jsonObject = null;
-        for (int i = 0; i < onectaCompleteJsonArrayData.size(); i++) {
-            jsonObject = onectaCompleteJsonArrayData.get(i).getAsJsonObject();
-            if (jsonObject.get("id").getAsString().equals(unitId)) {
-                return jsonObject;
-            }
-        }
-
-        return new JsonObject();
+        return units.findById(unitId);
     }
 
     public void setPowerOnOff(String unitId, String embeddedId, Enums.OnOff value) {

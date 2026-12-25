@@ -21,6 +21,7 @@ import java.util.concurrent.TimeUnit;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
+import org.openhab.binding.onecta.internal.OnectaTranslationProvider;
 import org.openhab.binding.onecta.internal.api.dto.units.Unit;
 import org.openhab.binding.onecta.internal.handler.OnectaBridgeHandler;
 import org.openhab.core.config.discovery.AbstractThingHandlerDiscoveryService;
@@ -31,6 +32,7 @@ import org.openhab.core.thing.ThingTypeUID;
 import org.openhab.core.thing.ThingUID;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
+import org.osgi.service.component.annotations.Reference;
 import org.osgi.service.component.annotations.ServiceScope;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,22 +47,18 @@ import org.slf4j.LoggerFactory;
 public class DeviceDiscoveryService extends AbstractThingHandlerDiscoveryService<OnectaBridgeHandler> {
     private final Logger logger = LoggerFactory.getLogger(DeviceDiscoveryService.class);
     private static final int REFRESH_MINUTES = 5;
+    private final OnectaTranslationProvider translationProvider;
     private Map<ManagementPoint, ThingTypeUID> discoveryMap = new HashMap<>();
 
     private @Nullable ScheduledFuture<?> backgroundDiscoveryFuture;
 
     @Activate
-    public DeviceDiscoveryService() {
+    public DeviceDiscoveryService(@Reference OnectaTranslationProvider translationProvider) {
         super(OnectaBridgeHandler.class, SUPPORTED_THING_TYPES, 10);
+        this.translationProvider = translationProvider;
         discoveryMap.put(ManagementPoint.CLIMATECONTROL, THING_TYPE_CLIMATECONTROL);
         discoveryMap.put(ManagementPoint.GATEWAY, THING_TYPE_GATEWAY);
         discoveryMap.put(ManagementPoint.WATERTANK, THING_TYPE_WATERTANK);
-    }
-
-    @Override
-    public void initialize() {
-        thingHandler.setDiscoveryService(this);
-        super.initialize();
     }
 
     @Override
@@ -119,8 +117,8 @@ public class DeviceDiscoveryService extends AbstractThingHandlerDiscoveryService
                 properties.put("unitID", unitId);
 
                 ThingUID thingUID = new ThingUID(thingTypeUID, bridgeUID, unitId);
-                DiscoveryResult discoveryResult = DiscoveryResultBuilder.create(thingUID).withProperties(properties)
-                        .withBridge(bridgeUID).withLabel(thingHandler.getOnectaTranslationProvider()
+                DiscoveryResult discoveryResult = DiscoveryResultBuilder
+                        .create(thingUID).withProperties(properties).withBridge(bridgeUID).withLabel(translationProvider
                                 .getText("discovery.found.thing.inbox", onectaManagementPoint.getValue(), unitName))
                         .build();
 

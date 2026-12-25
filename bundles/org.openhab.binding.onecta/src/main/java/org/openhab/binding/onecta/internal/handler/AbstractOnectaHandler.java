@@ -14,6 +14,10 @@ package org.openhab.binding.onecta.internal.handler;
 
 import java.util.Optional;
 
+import org.eclipse.jdt.annotation.NonNullByDefault;
+import org.eclipse.jdt.annotation.Nullable;
+import org.openhab.binding.onecta.internal.api.OnectaConnectionClient;
+import org.openhab.core.thing.Bridge;
 import org.openhab.core.thing.Thing;
 import org.openhab.core.thing.binding.BaseThingHandler;
 
@@ -22,6 +26,7 @@ import org.openhab.core.thing.binding.BaseThingHandler;
  *
  * @author Alexander Drent - Initial contribution
  */
+@NonNullByDefault
 public abstract class AbstractOnectaHandler extends BaseThingHandler {
 
     public AbstractOnectaHandler(Thing thing) {
@@ -29,6 +34,16 @@ public abstract class AbstractOnectaHandler extends BaseThingHandler {
     }
 
     public abstract void refreshDevice();
+
+    /**
+     * @return the connection client of the bridge, or {@code null} if the bridge is not available
+     */
+    protected @Nullable OnectaConnectionClient getConnectionClient() {
+        Bridge bridge = getBridge();
+        return bridge != null && bridge.getHandler() instanceof OnectaBridgeHandler bridgeHandler
+                ? bridgeHandler.getConnectionClient()
+                : null;
+    }
 
     public String getUnitID() {
         return Optional.ofNullable(thing.getConfiguration().get("unitID")).orElse("").toString();

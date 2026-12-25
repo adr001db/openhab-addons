@@ -13,10 +13,14 @@
 package org.openhab.binding.onecta.internal;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 import static org.openhab.binding.onecta.internal.constants.OnectaBridgeConstants.*;
 
 import java.lang.reflect.Field;
+import java.util.List;
+import java.util.Objects;
 
+import org.eclipse.jetty.client.HttpClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,8 +31,10 @@ import org.openhab.binding.onecta.internal.oauth2.auth.OAuthTokenRefresher;
 import org.openhab.core.config.core.Configuration;
 import org.openhab.core.i18n.TimeZoneProvider;
 import org.openhab.core.io.net.http.HttpClientFactory;
+import org.openhab.core.thing.Bridge;
 import org.openhab.core.thing.Thing;
 import org.openhab.core.thing.ThingStatus;
+import org.openhab.core.thing.ThingUID;
 import org.openhab.core.thing.binding.BaseThingHandlerFactory;
 import org.openhab.core.thing.binding.ThingHandler;
 import org.osgi.framework.BundleContext;
@@ -49,8 +55,6 @@ public class OnectaBridgeHandlerFactoryTest {
     @Mock
     private OAuthTokenRefresher openHabOAuthTokenRefresher;
     @Mock
-    private OnectaTranslationProvider onectaTranslationProvider;
-    @Mock
     private TimeZoneProvider timeZoneProviderMock;
     @Mock
     private OnectaBridgeHandler onectaBridgeHandlerMock;
@@ -65,8 +69,8 @@ public class OnectaBridgeHandlerFactoryTest {
 
     @BeforeEach
     public void setUp() {
-        handler = new OnectaBridgeHandlerFactory(httpClientFactoryMock, openHabOAuthTokenRefresher,
-                onectaTranslationProvider);
+        when(httpClientFactoryMock.getCommonHttpClient()).thenReturn(mock(HttpClient.class));
+        handler = new OnectaBridgeHandlerFactory(httpClientFactoryMock, openHabOAuthTokenRefresher);
     }
 
     @Test
@@ -105,5 +109,20 @@ public class OnectaBridgeHandlerFactoryTest {
         dummyThing.setConfiguration(configuration);
         thingHandler = handler.createHandler(dummyThing);
         assertInstanceOf(OnectaWaterTankHandler.class, thingHandler);
+    }
+
+    @Test
+    public void eachBridgeUsesItsUidAsOAuthServiceHandle() {
+        for (String uid : List.of("onecta:account:a", "onecta:account:b")) {
+            Bridge bridge = mock(Bridge.class);
+            when(bridge.getThingTypeUID()).thenReturn(THING_TYPE_BRIDGE);
+            when(bridge.getUID()).thenReturn(new ThingUID(uid));
+
+            OnectaBridgeHandler bridgeHandler = (OnectaBridgeHandler) Objects
+                    .requireNonNull(handler.createHandler(bridge));
+            bridgeHandler.getConnectionClient().removeTokens();
+
+            verify(openHabOAuthTokenRefresher).removeTokensFromStorage(uid);
+        }
     }
 }
