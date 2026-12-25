@@ -25,6 +25,7 @@ import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.binding.onecta.internal.api.OnectaConnectionClient;
 import org.openhab.binding.onecta.internal.api.dto.units.Unit;
 import org.openhab.binding.onecta.internal.exception.DaikinCommunicationException;
+import org.openhab.binding.onecta.internal.exception.DaikinCommunicationForbiddenException;
 import org.openhab.binding.onecta.internal.service.DeviceDiscoveryService;
 import org.openhab.core.thing.*;
 import org.openhab.core.thing.binding.BaseBridgeHandler;
@@ -95,15 +96,24 @@ public class OnectaBridgeHandler extends BaseBridgeHandler {
 
         try {
             onectaConnectionClient.refreshUnitsData();
+        } catch (DaikinCommunicationForbiddenException e) {
+            logger.debug("The Onecta account is not authorized", e);
+            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.CONFIGURATION_ERROR,
+                    "@text/offline.account-not-authorized");
+            return;
         } catch (DaikinCommunicationException e) {
-            logger.debug("DaikinCommunicationException: {}", e.getMessage());
-            updateStatus(ThingStatus.UNKNOWN, ThingStatusDetail.COMMUNICATION_ERROR, e.getMessage());
+            if (Thread.currentThread().isInterrupted()) {
+                logger.debug("Polling was cancelled");
+                return;
+            }
+            logger.debug("Failed to refresh the Onecta units", e);
+            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR, e.getMessage());
             return;
         } catch (RuntimeException e) {
             // must not escape, otherwise the scheduler silently stops polling
             logger.warn("Unexpected error while refreshing the Onecta units: {}", e.getMessage());
             logger.debug("Unexpected error while refreshing the Onecta units", e);
-            updateStatus(ThingStatus.UNKNOWN, ThingStatusDetail.COMMUNICATION_ERROR, e.getMessage());
+            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR, e.getMessage());
             return;
         }
         updateStatus(ThingStatus.ONLINE);

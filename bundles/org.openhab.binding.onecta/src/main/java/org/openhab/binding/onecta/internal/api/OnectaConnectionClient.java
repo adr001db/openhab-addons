@@ -15,13 +15,17 @@ package org.openhab.binding.onecta.internal.api;
 import static org.openhab.binding.onecta.internal.api.OnectaProperties.*;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
+import org.eclipse.jdt.annotation.Nullable;
 import org.eclipse.jetty.client.ContentResponse;
 import org.eclipse.jetty.client.HttpClient;
+import org.eclipse.jetty.client.HttpResponseException;
+import org.eclipse.jetty.client.Request;
 import org.eclipse.jetty.client.StringRequestContent;
 import org.eclipse.jetty.http.HttpHeader;
 import org.eclipse.jetty.http.HttpMethod;
@@ -35,6 +39,7 @@ import org.openhab.binding.onecta.internal.exception.DaikinCommunicationExceptio
 import org.openhab.binding.onecta.internal.exception.DaikinCommunicationForbiddenException;
 import org.openhab.binding.onecta.internal.oauth2.auth.OAuthException;
 import org.openhab.binding.onecta.internal.oauth2.auth.OAuthTokenRefresher;
+import org.openhab.binding.onecta.internal.oauth2.auth.TransientOAuthException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -57,7 +62,9 @@ public class OnectaConnectionClient {
     private static final String HTTPHEADER_BEARER = "Bearer %s";
     private static final String USER_AGENT_VALUE = "Daikin/1.6.1.4681 CFNetwork/1209 Darwin/20.2.0";
     private static final String HTTPHEADER_X_API_KEY_VALUE = "xw6gvOtBHq5b1pyceadRp6rujSNSZdjx2AqT03iC";
-    private static final Long REQUEST_TIMEOUT = 60L; // 60 seconds
+    private static final long REQUEST_TIMEOUT = 60; // seconds
+    private static final int MAX_ERROR_BODY_LENGTH = 200;
+    private static final Gson GSON = new Gson();
 
     private volatile Units units = new Units(List.of());
     private final HttpClient httpClient;
@@ -88,191 +95,173 @@ public class OnectaConnectionClient {
         tokenRefresher.removeTokensFromStorage(serviceHandle);
     }
 
-    private void fetchAccessToken() throws DaikinCommunicationException {
-        logger.debug("Refresh token.");
+    public void refreshUnitsData() throws DaikinCommunicationException {
+        String responseBody = send(HttpMethod.GET, getBaseUrl(""), null);
         try {
-            tokenRefresher.refreshToken(serviceHandle);
-        } catch (OAuthException e) {
-            throw new DaikinCommunicationException(e);
+            Unit[] receivedUnits = GSON.fromJson(responseBody, Unit[].class);
+            if (receivedUnits == null) {
+                throw new DaikinCommunicationDataException("Empty response from Onecta received");
+            }
+            units = new Units(List.of(receivedUnits));
+        } catch (JsonSyntaxException e) {
+            throw new DaikinCommunicationDataException("Invalid JSON response from Onecta received", e);
+        }
+    }
+
+    private void sendCommand(String url, Object command) throws DaikinCommunicationException {
+        send(HttpMethod.PATCH, url, GSON.toJson(command));
+    }
+
+    /**
+     * Sends a request and returns the body of the response. If the access token is rejected, it is refreshed and the
+     * request is repeated once. No other failure leads to a repetition.
+     */
+    private String send(HttpMethod method, String url, @Nullable String body) throws DaikinCommunicationException {
+        Response response = sendOnce(method, url, body);
+        if (response.status() == HttpStatus.UNAUTHORIZED_401) {
+            logger.debug("The access token was rejected, refreshing it.");
+            refreshToken();
+            response = sendOnce(method, url, body);
+            if (response.status() == HttpStatus.UNAUTHORIZED_401) {
+                throw new DaikinCommunicationForbiddenException("Onecta rejected the refreshed access token");
+            }
+        }
+        if (!HttpStatus.isSuccess(response.status())) {
+            throw new DaikinCommunicationException("Onecta responded with HTTP status %d: %s"
+                    .formatted(response.status(), abbreviate(response.body())));
+        }
+        return response.body();
+    }
+
+    private Response sendOnce(HttpMethod method, String url, @Nullable String body)
+            throws DaikinCommunicationException {
+        String token = getToken();
+        Request request = httpClient.newRequest(url).method(method)
+                .headers(headers -> headers.put(HttpHeader.AUTHORIZATION, String.format(HTTPHEADER_BEARER, token))
+                        .put(HttpHeader.USER_AGENT, USER_AGENT_VALUE)
+                        .put(HTTPHEADER_X_API_KEY, HTTPHEADER_X_API_KEY_VALUE))
+                .timeout(REQUEST_TIMEOUT, TimeUnit.SECONDS);
+        if (body != null) {
+            request.body(new StringRequestContent(MediaType.APPLICATION_JSON, body));
+        }
+        logger.trace("{} {} {}", method, url, body);
+        try {
+            ContentResponse response = request.send();
+            logger.trace("Response {}: {}", response.getStatus(), response.getContentAsString());
+            return new Response(response.getStatus(), response.getContentAsString());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new DaikinCommunicationException("The request to Onecta was interrupted", e);
+        } catch (TimeoutException e) {
+            throw new DaikinCommunicationException("The request to Onecta timed out", e);
+        } catch (ExecutionException e) {
+            // Jetty reports a 401 response without a WWW-Authenticate header as failure
+            if (e.getCause() instanceof HttpResponseException responseException
+                    && responseException.getResponse().getStatus() == HttpStatus.UNAUTHORIZED_401) {
+                return new Response(HttpStatus.UNAUTHORIZED_401, "");
+            }
+            throw new DaikinCommunicationException("The request to Onecta failed: " + e.getMessage(), e);
         }
     }
 
     private String getToken() throws DaikinCommunicationException {
-        return tokenRefresher.getAccessTokenFromStorage(serviceHandle)
-                .orElseThrow(() -> new DaikinCommunicationException("No access token available"));
-    }
-
-    private ContentResponse doBearerRequestGet(Boolean refreshed) throws DaikinCommunicationException {
-        ContentResponse response = null;
-        logger.debug("doBearerRequestGet : Accesstoken refreshed {}", refreshed.toString());
         try {
-            String testUrl = getBaseUrl("");
-            String bearer = String.format(HTTPHEADER_BEARER, getToken());
-            response = httpClient.newRequest(testUrl).method(HttpMethod.GET)
-                    .headers(headers -> headers.put(HttpHeader.AUTHORIZATION, bearer)
-                            .put(HttpHeader.USER_AGENT, USER_AGENT_VALUE)
-                            .put(HTTPHEADER_X_API_KEY, HTTPHEADER_X_API_KEY_VALUE))
-                    .timeout(REQUEST_TIMEOUT, TimeUnit.SECONDS).send();
-
-            logger.trace("Resonse : {}", response.getContentAsString());
-            logger.debug("Headers : {}", response.getHeaders().toString());
-
-            if (response.getStatus() == HttpStatus.UNAUTHORIZED_401 && !refreshed) {
-                this.fetchAccessToken();
-                return doBearerRequestGet(true);
-            }
-
-        } catch (DaikinCommunicationException | ExecutionException | InterruptedException | TimeoutException e) {
-            if (!refreshed) {
-                try {
-                    this.fetchAccessToken();
-                    return doBearerRequestGet(true);
-                } catch (DaikinCommunicationException ex) {
-                    throw new DaikinCommunicationException(ex);
-                }
-            } else {
-                throw new DaikinCommunicationException(e);
-            }
+            return tokenRefresher.getAccessTokenFromStorage(serviceHandle)
+                    .orElseThrow(() -> new DaikinCommunicationForbiddenException("The account is not paired"));
+        } catch (OAuthException e) {
+            throw toCommunicationException(e);
         }
-
-        return response;
     }
 
-    private ContentResponse doBearerRequestPatch(String url, Object body) {
-        return doBearerRequestPatch(url, body, false);
-    }
-
-    private ContentResponse doBearerRequestPatch(String url, Object body, Boolean refreshed) {
-        ContentResponse response = null;
+    private void refreshToken() throws DaikinCommunicationException {
         try {
-            String bearer = String.format(HTTPHEADER_BEARER, getToken());
-            response = httpClient.newRequest(url).method(HttpMethod.PATCH)
-                    .body(new StringRequestContent(MediaType.APPLICATION_JSON, new Gson().toJson(body)))
-                    .headers(headers -> headers.put(HttpHeader.AUTHORIZATION, bearer)
-                            .put(HttpHeader.USER_AGENT, USER_AGENT_VALUE)
-                            .put(HTTPHEADER_X_API_KEY, HTTPHEADER_X_API_KEY_VALUE))
-                    .timeout(REQUEST_TIMEOUT, TimeUnit.SECONDS).send();
-
-            logger.trace("Request : {}", response.getRequest().getURI().toString());
-            logger.trace("Body    : {}", new Gson().toJson(body));
-            logger.trace("Resonse : {}", response.getContentAsString());
-            logger.debug("Headers : {}", response.getHeaders().toString());
-
-            if (response.getStatus() == HttpStatus.UNAUTHORIZED_401 && !refreshed) {
-                this.fetchAccessToken();
-                return doBearerRequestPatch(url, body, true);
-            }
-        } catch (DaikinCommunicationException | ExecutionException | InterruptedException | TimeoutException e) {
-            if (!refreshed) {
-                try {
-                    this.fetchAccessToken();
-                    return doBearerRequestPatch(url, body, true);
-                } catch (DaikinCommunicationException ex) {
-                    throw new RuntimeException(ex);
-                }
-            }
+            tokenRefresher.refreshToken(serviceHandle);
+        } catch (OAuthException e) {
+            throw toCommunicationException(e);
         }
-        if (response == null) {
-            throw new RuntimeException("Response is null");
-        }
-        return response;
     }
 
-    public void refreshUnitsData() throws DaikinCommunicationException {
+    private static DaikinCommunicationException toCommunicationException(OAuthException e) {
+        String message = Objects.requireNonNullElse(e.getMessage(), "Failed to obtain an access token");
+        return e instanceof TransientOAuthException ? new DaikinCommunicationException(message, e)
+                : new DaikinCommunicationForbiddenException(message, e);
+    }
 
-        ContentResponse response = doBearerRequestGet(false);
-        String responseString = response.getContentAsString();
-
-        logger.trace("Response body: {}", responseString);
-        if (response.getStatus() == HttpStatus.OK_200) {
-            try {
-                Unit[] receivedUnits = new Gson().fromJson(responseString, Unit[].class);
-                if (receivedUnits == null) {
-                    throw new DaikinCommunicationDataException("Empty response from Onecta received");
-                }
-                units = new Units(List.of(receivedUnits));
-            } catch (JsonSyntaxException ex) {
-                logger.error("Response body: {}", responseString);
-                throw new DaikinCommunicationDataException(
-                        String.format("Not a valid json response from Onecta received: (%s)", ex.getMessage()));
-            }
-        } else {
-            throw new DaikinCommunicationForbiddenException(
-                    String.format("refreshUnitsData resonse (%s) : (%s)", response.getStatus(), responseString));
-        }
+    private static String abbreviate(String text) {
+        return text.length() <= MAX_ERROR_BODY_LENGTH ? text : text.substring(0, MAX_ERROR_BODY_LENGTH) + "...";
     }
 
     public Unit getUnit(String unitId) {
         return units.findById(unitId);
     }
 
-    public void setPowerOnOff(String unitId, String embeddedId, Enums.OnOff value) {
+    public void setPowerOnOff(String unitId, String embeddedId, Enums.OnOff value) throws DaikinCommunicationException {
         logger.debug("setPowerOnOff : {}, {}, {}", unitId, embeddedId, value);
         CommandOnOf commandOnOf = new CommandOnOf(value);
-        doBearerRequestPatch(getUrlOnOff(unitId, embeddedId), commandOnOf);
+        sendCommand(getUrlOnOff(unitId, embeddedId), commandOnOf);
     }
 
-    public void setPowerfulModeOnOff(String unitId, String embeddedId, Enums.OnOff value) {
+    public void setPowerfulModeOnOff(String unitId, String embeddedId, Enums.OnOff value)
+            throws DaikinCommunicationException {
         logger.debug("setPowerfulModeOnOff : {}, {}, {}", unitId, embeddedId, value);
         CommandOnOf commandOnOf = new CommandOnOf(value);
-        doBearerRequestPatch(getUrlPowerfulModeOnOff(unitId, embeddedId), commandOnOf);
+        sendCommand(getUrlPowerfulModeOnOff(unitId, embeddedId), commandOnOf);
     }
 
-    public void setEconoMode(String unitId, String embeddedId, Enums.OnOff value) {
+    public void setEconoMode(String unitId, String embeddedId, Enums.OnOff value) throws DaikinCommunicationException {
         logger.debug("setEconoMode: {}, {}, {}", unitId, embeddedId, value);
         CommandOnOf commandOnOf = new CommandOnOf(value);
-        doBearerRequestPatch(getEconoMode(unitId, embeddedId), commandOnOf);
+        sendCommand(getEconoMode(unitId, embeddedId), commandOnOf);
     }
 
-    public void setCurrentOperationMode(String unitId, String embeddedId, Enums.OperationMode operationMode) {
+    public void setCurrentOperationMode(String unitId, String embeddedId, Enums.OperationMode operationMode)
+            throws DaikinCommunicationException {
         logger.debug("setCurrentOperationMode : {}, {}, {}", unitId, embeddedId, operationMode.getValue());
-        doBearerRequestPatch(getOperationModeUrl(unitId, embeddedId), getOperationModeCommand(operationMode));
+        sendCommand(getOperationModeUrl(unitId, embeddedId), getOperationModeCommand(operationMode));
     }
 
     public void setCurrentTemperatureRoomSet(String unitId, String embeddedId, Enums.OperationMode currentMode,
-            float value) {
+            float value) throws DaikinCommunicationException {
         logger.debug("setCurrentTemperatureRoomSet : {}, {}, {}", unitId, embeddedId, currentMode.getValue());
-        doBearerRequestPatch(getTemperatureControlUrl(unitId, embeddedId),
-                getTemperatureRoomControlCommand(value, currentMode));
+        sendCommand(getTemperatureControlUrl(unitId, embeddedId), getTemperatureRoomControlCommand(value, currentMode));
     }
 
     public void setCurrentTemperatureHotWaterSet(String unitId, String embeddedId, Enums.OperationMode currentMode,
-            float value) {
+            float value) throws DaikinCommunicationException {
         logger.debug("setCurrentTemperatureHotWaterSet : {}, {}, {}", unitId, embeddedId, currentMode.getValue());
-        doBearerRequestPatch(getTemperatureControlUrl(unitId, embeddedId),
+        sendCommand(getTemperatureControlUrl(unitId, embeddedId),
                 getTemperatureHotWaterControlCommand(value, currentMode));
     }
 
-    public void setFanSpeed(String unitId, String embeddedId, Enums.OperationMode currentMode,
-            Enums.FanSpeed fanspeed) {
+    public void setFanSpeed(String unitId, String embeddedId, Enums.OperationMode currentMode, Enums.FanSpeed fanspeed)
+            throws DaikinCommunicationException {
         logger.debug("setFanSpeed : {}, {}, {}", unitId, embeddedId, currentMode.getValue());
-        doBearerRequestPatch(getTFanControlUrl(unitId, embeddedId), getTFanSpeedCurrentCommand(currentMode, fanspeed));
+        sendCommand(getTFanControlUrl(unitId, embeddedId), getTFanSpeedCurrentCommand(currentMode, fanspeed));
         if (fanspeed.getValueMode().equals(Enums.FanSpeedMode.FIXED.getValue())) {
-            doBearerRequestPatch(getTFanControlUrl(unitId, embeddedId),
-                    getTFanSpeedFixedCommand(currentMode, fanspeed));
+            sendCommand(getTFanControlUrl(unitId, embeddedId), getTFanSpeedFixedCommand(currentMode, fanspeed));
         }
     }
 
     public void setCurrentFanDirection(String unitId, String embeddedId, Enums.OperationMode currentMode,
-            Enums.FanMovement fanMovement) {
+            Enums.FanMovement fanMovement) throws DaikinCommunicationException {
         logger.debug("setCurrentFanDirection : {}, {}, {}", unitId, embeddedId, currentMode.getValue());
         String url = getTFanControlUrl(unitId, embeddedId);
         switch (fanMovement) {
             case STOPPED:
-                doBearerRequestPatch(url, getTFanDirectionHorCommand(currentMode, Enums.FanMovementHor.STOPPED));
-                doBearerRequestPatch(url, getTFanDirectionVerCommand(currentMode, Enums.FanMovementVer.STOPPED));
+                sendCommand(url, getTFanDirectionHorCommand(currentMode, Enums.FanMovementHor.STOPPED));
+                sendCommand(url, getTFanDirectionVerCommand(currentMode, Enums.FanMovementVer.STOPPED));
                 break;
             case VERTICAL:
-                doBearerRequestPatch(url, getTFanDirectionHorCommand(currentMode, Enums.FanMovementHor.STOPPED));
-                doBearerRequestPatch(url, getTFanDirectionVerCommand(currentMode, Enums.FanMovementVer.SWING));
+                sendCommand(url, getTFanDirectionHorCommand(currentMode, Enums.FanMovementHor.STOPPED));
+                sendCommand(url, getTFanDirectionVerCommand(currentMode, Enums.FanMovementVer.SWING));
                 break;
             case HORIZONTAL:
-                doBearerRequestPatch(url, getTFanDirectionHorCommand(currentMode, Enums.FanMovementHor.SWING));
-                doBearerRequestPatch(url, getTFanDirectionVerCommand(currentMode, Enums.FanMovementVer.STOPPED));
+                sendCommand(url, getTFanDirectionHorCommand(currentMode, Enums.FanMovementHor.SWING));
+                sendCommand(url, getTFanDirectionVerCommand(currentMode, Enums.FanMovementVer.STOPPED));
                 break;
             case VERTICAL_AND_HORIZONTAL:
-                doBearerRequestPatch(url, getTFanDirectionHorCommand(currentMode, Enums.FanMovementHor.SWING));
-                doBearerRequestPatch(url, getTFanDirectionVerCommand(currentMode, Enums.FanMovementVer.SWING));
+                sendCommand(url, getTFanDirectionHorCommand(currentMode, Enums.FanMovementHor.SWING));
+                sendCommand(url, getTFanDirectionVerCommand(currentMode, Enums.FanMovementVer.SWING));
                 break;
             default:
                 break;
@@ -280,42 +269,47 @@ public class OnectaConnectionClient {
     }
 
     public void setCurrentFanDirectionHor(String unitId, String embeddedId, Enums.OperationMode currentMode,
-            Enums.FanMovementHor fanMovement) {
+            Enums.FanMovementHor fanMovement) throws DaikinCommunicationException {
         logger.debug("setCurrentFanDirectionHor : {}, {}, {}", unitId, embeddedId, currentMode.getValue());
         String url = getTFanControlUrl(unitId, embeddedId);
-        doBearerRequestPatch(url, getTFanDirectionHorCommand(currentMode, fanMovement));
+        sendCommand(url, getTFanDirectionHorCommand(currentMode, fanMovement));
     }
 
     public void setCurrentFanDirectionVer(String unitId, String embeddedId, Enums.OperationMode currentMode,
-            Enums.FanMovementVer fanMovement) {
+            Enums.FanMovementVer fanMovement) throws DaikinCommunicationException {
         logger.debug("setCurrentFanDirectionVer : {}, {}, {}", unitId, embeddedId, currentMode.getValue());
         String url = getTFanControlUrl(unitId, embeddedId);
-        doBearerRequestPatch(url, getTFanDirectionVerCommand(currentMode, fanMovement));
+        sendCommand(url, getTFanDirectionVerCommand(currentMode, fanMovement));
     }
 
-    public void setStreamerMode(String unitId, String embeddedId, Enums.OnOff value) {
+    public void setStreamerMode(String unitId, String embeddedId, Enums.OnOff value)
+            throws DaikinCommunicationException {
         logger.debug("setStreamerMode: {}, {}, {}", unitId, embeddedId, value);
         CommandOnOf commandOnOf = new CommandOnOf(value);
-        doBearerRequestPatch(getStreamerMode(unitId, embeddedId), commandOnOf);
+        sendCommand(getStreamerMode(unitId, embeddedId), commandOnOf);
     }
 
-    public void setHolidayMode(String unitId, String embeddedId, Enums.OnOff value) {
+    public void setHolidayMode(String unitId, String embeddedId, Enums.OnOff value)
+            throws DaikinCommunicationException {
         logger.debug("setHolidayMode: {}, {}, {}", unitId, embeddedId, value);
         CommandTrueFalse commandTrueFalse = new CommandTrueFalse(value);
-        doBearerRequestPatch(getHolidayMode(unitId, embeddedId), commandTrueFalse);
+        sendCommand(getHolidayMode(unitId, embeddedId), commandTrueFalse);
     }
 
     public void setSetpointLeavingWaterOffset(String unitId, String embeddedId, Enums.OperationMode operationMode,
-            Float value) {
+            Float value) throws DaikinCommunicationException {
         logger.debug("setRefreshToken: {}, {}, {}. {}", unitId, embeddedId, operationMode, value);
-        doBearerRequestPatch(getTemperatureControlUrl(unitId, embeddedId),
+        sendCommand(getTemperatureControlUrl(unitId, embeddedId),
                 getSetpointLeavingWaterOffsetCommand(value, operationMode));
     }
 
     public void setSetpointLeavingWaterTemperature(String unitId, String embeddedId, Enums.OperationMode operationMode,
-            Float value) {
+            Float value) throws DaikinCommunicationException {
         logger.debug("setRefreshToken: {}, {}, {}, {}", unitId, embeddedId, operationMode, value);
-        doBearerRequestPatch(getTemperatureControlUrl(unitId, embeddedId),
+        sendCommand(getTemperatureControlUrl(unitId, embeddedId),
                 getSetpointLeavingWaterTemperatureCommand(value, operationMode));
+    }
+
+    private record Response(int status, String body) {
     }
 }

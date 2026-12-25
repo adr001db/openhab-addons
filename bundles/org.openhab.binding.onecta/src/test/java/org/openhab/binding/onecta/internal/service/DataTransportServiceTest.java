@@ -31,6 +31,7 @@ import org.openhab.binding.onecta.internal.api.Enums;
 import org.openhab.binding.onecta.internal.api.OnectaConnectionClient;
 import org.openhab.binding.onecta.internal.api.dto.units.Unit;
 import org.openhab.binding.onecta.internal.api.dto.units.Units;
+import org.openhab.binding.onecta.internal.exception.DaikinCommunicationException;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
@@ -245,7 +246,7 @@ public class DataTransportServiceTest {
     }
 
     @Test
-    public void settersClimatecontrolTest() {
+    public void settersClimatecontrolTest() throws DaikinCommunicationException {
         final String UNITID = "1ce8c13f-5271-4343-ac9f-a1b2c3d4e5f6";
         final Enums.ManagementPoint MANAGEMENTPOINT = Enums.ManagementPoint.CLIMATECONTROL;
 
@@ -296,7 +297,7 @@ public class DataTransportServiceTest {
     }
 
     @Test
-    public void settersWaterTankCLIMATECONTROLTest() {
+    public void settersWaterTankCLIMATECONTROLTest() throws DaikinCommunicationException {
         final String UNITID = "c9cd8376-a32d-423b-acff-a1b2c3d4e5f6";
         final Enums.ManagementPoint MANAGEMENTPOINT = Enums.ManagementPoint.WATERTANK;
 

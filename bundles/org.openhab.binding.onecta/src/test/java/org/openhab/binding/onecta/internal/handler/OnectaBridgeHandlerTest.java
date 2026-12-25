@@ -31,6 +31,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.openhab.binding.onecta.internal.DummyThing;
 import org.openhab.binding.onecta.internal.api.OnectaConnectionClient;
+import org.openhab.binding.onecta.internal.exception.DaikinCommunicationException;
+import org.openhab.binding.onecta.internal.exception.DaikinCommunicationForbiddenException;
 import org.openhab.core.config.core.Configuration;
 import org.openhab.core.thing.*;
 import org.openhab.core.thing.binding.ThingHandlerCallback;
@@ -135,7 +137,7 @@ public class OnectaBridgeHandlerTest {
 
         pollDevices();
 
-        verify(callbackMock).statusUpdated(eq(bridgeMock), argThat(info -> info.getStatus() == ThingStatus.UNKNOWN
+        verify(callbackMock).statusUpdated(eq(bridgeMock), argThat(info -> info.getStatus() == ThingStatus.OFFLINE
                 && info.getStatusDetail() == ThingStatusDetail.COMMUNICATION_ERROR));
         verify(onectaDeviceHandlerMock, never()).refreshDevice();
 
@@ -143,6 +145,47 @@ public class OnectaBridgeHandlerTest {
 
         verify(callbackMock).statusUpdated(eq(bridgeMock), argThat(info -> info.getStatus() == ThingStatus.ONLINE));
         verify(onectaDeviceHandlerMock).refreshDevice();
+    }
+
+    @Test
+    public void missingAuthorizationIsAConfigurationError() throws Exception {
+        doThrow(new DaikinCommunicationForbiddenException("not paired")).when(onectaConnectionClientMock)
+                .refreshUnitsData();
+
+        pollDevices();
+
+        verify(callbackMock).statusUpdated(eq(bridgeMock), argThat(info -> info.getStatus() == ThingStatus.OFFLINE
+                && info.getStatusDetail() == ThingStatusDetail.CONFIGURATION_ERROR));
+    }
+
+    @Test
+    public void communicationFailureSetsTheBridgeOfflineUntilTheNextSuccess() throws Exception {
+        when(bridgeMock.getThings()).thenReturn(List.of());
+        doThrow(new DaikinCommunicationException("no route")).doNothing().when(onectaConnectionClientMock)
+                .refreshUnitsData();
+
+        pollDevices();
+        verify(callbackMock).statusUpdated(eq(bridgeMock), argThat(info -> info.getStatus() == ThingStatus.OFFLINE
+                && info.getStatusDetail() == ThingStatusDetail.COMMUNICATION_ERROR));
+
+        pollDevices();
+        verify(callbackMock).statusUpdated(eq(bridgeMock), argThat(info -> info.getStatus() == ThingStatus.ONLINE));
+    }
+
+    @Test
+    public void cancelledPollingDoesNotChangeTheStatus() throws Exception {
+        doAnswer(invocation -> {
+            Thread.currentThread().interrupt();
+            throw new DaikinCommunicationException("interrupted");
+        }).when(onectaConnectionClientMock).refreshUnitsData();
+
+        try {
+            pollDevices();
+        } finally {
+            Thread.interrupted();
+        }
+
+        verifyNoInteractions(callbackMock);
     }
 
     @Test

@@ -20,6 +20,7 @@ import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.binding.onecta.internal.api.Enums;
 import org.openhab.binding.onecta.internal.api.OnectaConnectionClient;
 import org.openhab.binding.onecta.internal.api.dto.units.*;
+import org.openhab.binding.onecta.internal.exception.DaikinCommunicationException;
 
 /**
  *
@@ -90,7 +91,7 @@ public class DataTransportService {
         return Enums.HeatupMode.fromValue(getManagementPoint(this.managementPointType).getHeatupMode().getValue());
     }
 
-    public void setCurrentOperationMode(Enums.OperationMode value) {
+    public void setCurrentOperationMode(Enums.OperationMode value) throws DaikinCommunicationException {
         getConnectionClient().setCurrentOperationMode(unitId, getEmbeddedId(), value);
     }
 
@@ -118,7 +119,7 @@ public class DataTransportService {
         return Enums.FanSpeed.fromValue(fanMode);
     }
 
-    public void setFanSpeed(Enums.FanSpeed value) {
+    public void setFanSpeed(Enums.FanSpeed value) throws DaikinCommunicationException {
         getConnectionClient().setFanSpeed(unitId, getEmbeddedId(), getCurrentOperationMode(), value);
     }
 
@@ -155,15 +156,15 @@ public class DataTransportService {
         };
     }
 
-    public void setCurrentFanDirection(Enums.FanMovement value) {
+    public void setCurrentFanDirection(Enums.FanMovement value) throws DaikinCommunicationException {
         getConnectionClient().setCurrentFanDirection(unitId, getEmbeddedId(), getCurrentOperationMode(), value);
     }
 
-    public void setCurrentFanDirectionHor(Enums.FanMovementHor value) {
+    public void setCurrentFanDirectionHor(Enums.FanMovementHor value) throws DaikinCommunicationException {
         getConnectionClient().setCurrentFanDirectionHor(unitId, getEmbeddedId(), getCurrentOperationMode(), value);
     }
 
-    public void setCurrentFanDirectionVer(Enums.FanMovementVer value) {
+    public void setCurrentFanDirectionVer(Enums.FanMovementVer value) throws DaikinCommunicationException {
         getConnectionClient().setCurrentFanDirectionVer(unitId, getEmbeddedId(), getCurrentOperationMode(), value);
     }
 
@@ -183,11 +184,11 @@ public class DataTransportService {
         }
     }
 
-    public void setPowerOnOff(Enums.OnOff value) {
+    public void setPowerOnOff(Enums.OnOff value) throws DaikinCommunicationException {
         getConnectionClient().setPowerOnOff(unitId, getEmbeddedId(), value);
     }
 
-    public void setPowerfulModeOnOff(Enums.OnOff value) {
+    public void setPowerfulModeOnOff(Enums.OnOff value) throws DaikinCommunicationException {
         getConnectionClient().setPowerfulModeOnOff(unitId, getEmbeddedId(), value);
     }
 
@@ -198,7 +199,7 @@ public class DataTransportService {
                 .orElse(null);
     }
 
-    public void setEconoMode(Enums.OnOff value) {
+    public void setEconoMode(Enums.OnOff value) throws DaikinCommunicationException {
         getConnectionClient().setEconoMode(unitId, getEmbeddedId(), value);
     }
 
@@ -220,7 +221,7 @@ public class DataTransportService {
                 .orElse(null);
     }
 
-    public void setCurrentTemperatureSet(float value) {
+    public void setCurrentTemperatureSet(float value) throws DaikinCommunicationException {
         if (value <= getCurrentTemperatureSetMax().floatValue())
             getConnectionClient().setCurrentTemperatureRoomSet(unitId, getEmbeddedId(), getCurrentOperationMode(),
                     value);
@@ -274,7 +275,7 @@ public class DataTransportService {
                 .orElse(null);
     }
 
-    public void setCurrentTankTemperatureSet(float value) {
+    public void setCurrentTankTemperatureSet(float value) throws DaikinCommunicationException {
         if (value <= getCurrentTankTemperatureSetMax().floatValue())
             getConnectionClient().setCurrentTemperatureHotWaterSet(unitId, getEmbeddedId(), getCurrentOperationMode(),
                     value);
@@ -328,7 +329,7 @@ public class DataTransportService {
                 .orElse(null);
     }
 
-    public void setSetpointLeavingWaterTemperature(float value) {
+    public void setSetpointLeavingWaterTemperature(float value) throws DaikinCommunicationException {
         getConnectionClient().setSetpointLeavingWaterTemperature(unitId, getEmbeddedId(), getCurrentOperationMode(),
                 value);
     }
@@ -345,7 +346,7 @@ public class DataTransportService {
                 .orElse(null);
     }
 
-    public void setSetpointLeavingWaterOffset(float value) {
+    public void setSetpointLeavingWaterOffset(float value) throws DaikinCommunicationException {
         getConnectionClient().setSetpointLeavingWaterOffset(unitId, getEmbeddedId(), getCurrentOperationMode(), value);
     }
 
@@ -402,7 +403,7 @@ public class DataTransportService {
                 .orElse(null);
     }
 
-    public void setStreamerMode(Enums.OnOff value) {
+    public void setStreamerMode(Enums.OnOff value) throws DaikinCommunicationException {
         getConnectionClient().setStreamerMode(unitId, getEmbeddedId(), value);
     }
 
@@ -427,7 +428,7 @@ public class DataTransportService {
                 .orElse(null);
     }
 
-    public void setHolidayMode(Enums.OnOff value) {
+    public void setHolidayMode(Enums.OnOff value) throws DaikinCommunicationException {
         getConnectionClient().setHolidayMode(unitId, getEmbeddedId(), value);
     }
 

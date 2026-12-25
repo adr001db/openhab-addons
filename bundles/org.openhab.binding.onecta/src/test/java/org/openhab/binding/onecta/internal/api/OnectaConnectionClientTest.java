@@ -16,49 +16,99 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Consumer;
+import java.util.Queue;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
-import org.eclipse.jdt.annotation.Nullable;
-import org.eclipse.jetty.client.ContentResponse;
 import org.eclipse.jetty.client.HttpClient;
-import org.eclipse.jetty.client.Request;
-import org.eclipse.jetty.http.HttpFields;
-import org.eclipse.jetty.http.HttpHeader;
-import org.eclipse.jetty.http.HttpMethod;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.openhab.binding.onecta.internal.api.dto.units.Unit;
 import org.openhab.binding.onecta.internal.exception.DaikinCommunicationException;
+import org.openhab.binding.onecta.internal.exception.DaikinCommunicationForbiddenException;
 import org.openhab.binding.onecta.internal.oauth2.auth.OAuthException;
 import org.openhab.binding.onecta.internal.oauth2.auth.OAuthTokenRefresher;
+import org.openhab.binding.onecta.internal.oauth2.auth.TransientOAuthException;
+
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
 
 /**
- * Tests for {@link OnectaConnectionClient}.
+ * Tests for {@link OnectaConnectionClient}. The requests are redirected to a local server, because the behavior depends
+ * on how the HTTP client reports failures.
  *
  * @author Christian Schreiner - Initial contribution
  */
 @ExtendWith(MockitoExtension.class)
 @NonNullByDefault
+@Timeout(30)
 public class OnectaConnectionClientTest {
 
     private static final String HANDLE_A = "onecta:account:a";
     private static final String HANDLE_B = "onecta:account:b";
 
-    private @Mock @NonNullByDefault({}) HttpClient httpClient;
+    private record ServerResponse(int status, String body) {
+    }
+
+    private record ReceivedRequest(String method, String path, String authorization, String body) {
+    }
+
+    private @Mock @NonNullByDefault({}) HttpClient httpClientMock;
     private @Mock @NonNullByDefault({}) OAuthTokenRefresher tokenRefresher;
 
-    private final HttpFields.Mutable requestHeaders = HttpFields.build();
+    private final HttpClient httpClient = new HttpClient();
+    private final Queue<ServerResponse> responses = new ArrayDeque<>();
+    private final List<ReceivedRequest> requests = new CopyOnWriteArrayList<>();
+    private final CountDownLatch blockingRequestReceived = new CountDownLatch(1);
+    private final CountDownLatch releaseBlockingRequest = new CountDownLatch(1);
+    private @NonNullByDefault({}) ExecutorService serverExecutor;
+    private @NonNullByDefault({}) HttpServer server;
     private @NonNullByDefault({}) OnectaConnectionClient client;
 
     @BeforeEach
-    public void setUp() {
-        client = new OnectaConnectionClient(httpClient, tokenRefresher, HANDLE_A);
+    public void setUp() throws Exception {
+        serverExecutor = Executors.newCachedThreadPool();
+        server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        server.setExecutor(serverExecutor);
+        server.createContext("/", this::handle);
+        server.start();
+        httpClient.start();
+
+        String serverUrl = "http://" + server.getAddress().getAddress().getHostAddress() + ":"
+                + server.getAddress().getPort();
+        lenient().when(httpClientMock.newRequest(anyString())).thenAnswer(
+                invocation -> httpClient.newRequest(serverUrl + URI.create(invocation.getArgument(0)).getPath()));
+        lenient().when(tokenRefresher.getAccessTokenFromStorage(HANDLE_A)).thenReturn(Optional.of("tokenA"));
+        client = new OnectaConnectionClient(httpClientMock, tokenRefresher, HANDLE_A);
+    }
+
+    @AfterEach
+    public void tearDown() throws Exception {
+        releaseBlockingRequest.countDown();
+        httpClient.stop();
+        server.stop(0);
+        serverExecutor.shutdownNow();
     }
 
     @Test
@@ -69,80 +119,191 @@ public class OnectaConnectionClientTest {
 
     @Test
     public void clientsOfDifferentAccountsDoNotShareTokensOrUnits() throws Exception {
-        OnectaConnectionClient otherClient = new OnectaConnectionClient(httpClient, tokenRefresher, HANDLE_B);
-        when(tokenRefresher.getAccessTokenFromStorage(HANDLE_A)).thenReturn(Optional.of("tokenA"));
+        OnectaConnectionClient otherClient = new OnectaConnectionClient(httpClientMock, tokenRefresher, HANDLE_B);
         when(tokenRefresher.getAccessTokenFromStorage(HANDLE_B)).thenReturn(Optional.of("tokenB"));
-
         respondWith(200, "[{\"_id\":\"1\"}]");
-        client.refreshUnitsData();
-        assertEquals("Bearer tokenA", requestHeaders.get(HttpHeader.AUTHORIZATION));
-
         respondWith(200, "[{\"_id\":\"2\"}]");
-        otherClient.refreshUnitsData();
-        assertEquals("Bearer tokenB", requestHeaders.get(HttpHeader.AUTHORIZATION));
 
+        client.refreshUnitsData();
+        otherClient.refreshUnitsData();
+
+        assertEquals(List.of("Bearer tokenA", "Bearer tokenB"), usedAuthorizations());
         assertEquals(List.of("1"), unitIds(client));
         assertEquals(List.of("2"), unitIds(otherClient));
     }
 
     @Test
     public void refreshReplacesTheSnapshotAndKeepsTheOldOneIntact() throws Exception {
-        when(tokenRefresher.getAccessTokenFromStorage(HANDLE_A)).thenReturn(Optional.of("tokenA"));
         respondWith(200, "[{\"_id\":\"1\"},{\"_id\":\"2\"}]");
+        respondWith(200, "[{\"_id\":\"3\"}]");
+
         client.refreshUnitsData();
         List<Unit> oldSnapshot = client.getUnits().getAll();
-
-        respondWith(200, "[{\"_id\":\"3\"}]");
         client.refreshUnitsData();
 
         assertEquals(2, oldSnapshot.size());
         assertEquals(List.of("3"), unitIds(client));
     }
 
-    @Test
-    public void unitsAreKeptWhenTheResponseIsInvalid() throws Exception {
-        when(tokenRefresher.getAccessTokenFromStorage(HANDLE_A)).thenReturn(Optional.of("tokenA"));
+    @ParameterizedTest
+    @ValueSource(strings = { "", "{\"message\":\"no array\"}", "no json" })
+    public void unitsAreKeptWhenTheResponseIsInvalid(String invalidResponse) throws Exception {
         respondWith(200, "[{\"_id\":\"1\"}]");
+        respondWith(200, invalidResponse);
+
         client.refreshUnitsData();
 
-        for (String invalidResponse : List.of("", "{\"message\":\"no array\"}", "no json")) {
-            respondWith(200, invalidResponse);
-            assertThrows(DaikinCommunicationException.class, client::refreshUnitsData, invalidResponse);
-            assertEquals(List.of("1"), unitIds(client));
-        }
+        assertThrows(DaikinCommunicationException.class, client::refreshUnitsData);
+        assertEquals(List.of("1"), unitIds(client));
     }
 
     @Test
-    public void refreshFailsWithoutRequestWhenTheAccountIsNotPaired() {
+    public void rejectedTokenIsRefreshedAndTheRequestIsRepeated() throws Exception {
+        when(tokenRefresher.getAccessTokenFromStorage(HANDLE_A)).thenReturn(Optional.of("old"), Optional.of("new"));
+        respondWith(401, "");
+        respondWith(200, "[{\"_id\":\"1\"}]");
+
+        client.refreshUnitsData();
+
+        verify(tokenRefresher).refreshToken(HANDLE_A);
+        assertEquals(List.of("Bearer old", "Bearer new"), usedAuthorizations());
+        assertEquals(List.of("1"), unitIds(client));
+    }
+
+    @Test
+    public void requestIsRepeatedOnlyOnceWhenTheTokenIsRejectedAgain() {
+        respondWith(401, "");
+        respondWith(401, "");
+
+        assertThrows(DaikinCommunicationForbiddenException.class, client::refreshUnitsData);
+
+        verify(tokenRefresher, times(1)).refreshToken(HANDLE_A);
+        assertEquals(2, requests.size());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = { 400, 403, 429, 500 })
+    public void failedCommandIsReportedAndNotRepeated(int status) {
+        respondWith(status, "{\"message\":\"reason\"}");
+
+        DaikinCommunicationException exception = assertThrows(DaikinCommunicationException.class,
+                () -> client.setPowerOnOff("unit", "climateControl", Enums.OnOff.ON));
+
+        String message = String.valueOf(exception.getMessage());
+        assertTrue(message.contains(String.valueOf(status)), message);
+        assertTrue(message.contains("reason"), message);
+        assertEquals(1, requests.size());
+        verify(tokenRefresher, never()).refreshToken(any());
+    }
+
+    @Test
+    public void commandIsRepeatedWithItsBodyAfterATokenRefresh() throws Exception {
+        respondWith(401, "");
+        respondWith(204, "");
+
+        client.setPowerOnOff("unit", "climateControl", Enums.OnOff.ON);
+
+        assertEquals(2, requests.size());
+        assertEquals(requests.get(0), requests.get(1));
+        assertEquals("PATCH", requests.get(1).method());
+        assertEquals("{\"value\":\"on\"}", requests.get(1).body());
+    }
+
+    @Test
+    public void connectionFailureDoesNotTriggerATokenRefresh() {
+        server.stop(0);
+
+        DaikinCommunicationException exception = assertThrows(DaikinCommunicationException.class,
+                client::refreshUnitsData);
+
+        assertFalse(exception instanceof DaikinCommunicationForbiddenException);
+        verify(tokenRefresher, never()).refreshToken(any());
+    }
+
+    @Test
+    public void interruptionStopsTheRequestAndIsPreserved() throws Exception {
+        respondWith(0, "");
+        AtomicBoolean interruptPreserved = new AtomicBoolean();
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        try {
+            Future<?> polling = executor.submit(() -> {
+                assertThrows(DaikinCommunicationException.class, client::refreshUnitsData);
+                interruptPreserved.set(Thread.currentThread().isInterrupted());
+            });
+            assertTrue(blockingRequestReceived.await(10, TimeUnit.SECONDS));
+
+            executor.shutdownNow();
+            polling.get(10, TimeUnit.SECONDS);
+        } finally {
+            executor.shutdownNow();
+        }
+
+        assertTrue(interruptPreserved.get());
+        assertEquals(1, requests.size());
+        verify(tokenRefresher, never()).refreshToken(any());
+    }
+
+    @Test
+    public void unpairedAccountIsReportedWithoutARequest() {
         when(tokenRefresher.getAccessTokenFromStorage(HANDLE_A)).thenReturn(Optional.empty());
-        doThrow(new OAuthException("OAuth client service is not available.")).when(tokenRefresher)
-                .refreshToken(HANDLE_A);
 
-        assertThrows(DaikinCommunicationException.class, client::refreshUnitsData);
+        assertThrows(DaikinCommunicationForbiddenException.class, client::refreshUnitsData);
 
-        verifyNoInteractions(httpClient);
+        assertTrue(requests.isEmpty());
+    }
+
+    @Test
+    public void temporaryTokenFailureIsNotReportedAsMissingAuthorization() {
+        when(tokenRefresher.getAccessTokenFromStorage(HANDLE_A))
+                .thenThrow(new TransientOAuthException("offline", new IOException()));
+
+        DaikinCommunicationException exception = assertThrows(DaikinCommunicationException.class,
+                client::refreshUnitsData);
+
+        assertFalse(exception instanceof DaikinCommunicationForbiddenException);
+    }
+
+    @Test
+    public void rejectedRefreshTokenIsReportedAsMissingAuthorization() {
+        respondWith(401, "");
+        doThrow(new OAuthException("invalid_grant")).when(tokenRefresher).refreshToken(HANDLE_A);
+
+        assertThrows(DaikinCommunicationForbiddenException.class, client::refreshUnitsData);
+    }
+
+    /**
+     * Enqueues a response. The status 0 blocks the request until the end of the test.
+     */
+    private void respondWith(int status, String body) {
+        responses.add(new ServerResponse(status, body));
+    }
+
+    private void handle(HttpExchange exchange) throws IOException {
+        try (exchange) {
+            requests.add(new ReceivedRequest(exchange.getRequestMethod(), exchange.getRequestURI().getPath(),
+                    exchange.getRequestHeaders().getFirst("Authorization"),
+                    new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8)));
+            ServerResponse response = responses.remove();
+            if (response.status() == 0) {
+                blockingRequestReceived.countDown();
+                try {
+                    releaseBlockingRequest.await();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                return;
+            }
+            byte[] body = response.body().getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(response.status(), body.length == 0 ? -1 : body.length);
+            exchange.getResponseBody().write(body);
+        }
+    }
+
+    private List<String> usedAuthorizations() {
+        return requests.stream().map(ReceivedRequest::authorization).toList();
     }
 
     private List<String> unitIds(OnectaConnectionClient client) {
         return client.getUnits().getAll().stream().map(Unit::getId).toList();
-    }
-
-    private void respondWith(int status, @Nullable String body) throws Exception {
-        ContentResponse response = mock(ContentResponse.class);
-        when(response.getStatus()).thenReturn(status);
-        when(response.getContentAsString()).thenReturn(body);
-        when(response.getHeaders()).thenReturn(HttpFields.EMPTY);
-
-        Request request = mock(Request.class);
-        when(request.method(any(HttpMethod.class))).thenReturn(request);
-        when(request.headers(any())).thenAnswer(invocation -> {
-            requestHeaders.clear();
-            Consumer<HttpFields.Mutable> headers = invocation.getArgument(0);
-            headers.accept(requestHeaders);
-            return request;
-        });
-        when(request.timeout(anyLong(), any())).thenReturn(request);
-        when(request.send()).thenReturn(response);
-        when(httpClient.newRequest(anyString())).thenReturn(request);
     }
 }

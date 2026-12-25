@@ -12,9 +12,14 @@
  */
 package org.openhab.binding.onecta.internal.exception;
 
+import org.eclipse.jdt.annotation.NonNullByDefault;
+
 /**
+ * Signals that the response of Onecta could not be interpreted.
+ *
  * @author Alexander Drent - Initial contribution
  */
+@NonNullByDefault
 public class DaikinCommunicationDataException extends DaikinCommunicationException {
 
     public DaikinCommunicationDataException(String message) {

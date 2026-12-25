@@ -12,9 +12,14 @@
  */
 package org.openhab.binding.onecta.internal.exception;
 
+import org.eclipse.jdt.annotation.NonNullByDefault;
+
 /**
+ * Signals that the account is not paired or that its authorization is no longer accepted.
+ *
  * @author Alexander Drent - Initial contribution
  */
+@NonNullByDefault
 public class DaikinCommunicationForbiddenException extends DaikinCommunicationException {
 
     public DaikinCommunicationForbiddenException(String message) {

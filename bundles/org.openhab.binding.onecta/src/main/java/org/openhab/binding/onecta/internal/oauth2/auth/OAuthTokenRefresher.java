@@ -32,15 +32,18 @@ public interface OAuthTokenRefresher {
      * refresh the expired access token. If refreshing fails, an {@link OAuthException} is thrown.
      *
      * @param serviceHandle The service handle identifying the internal OAuth configuration.
-     * @throws OAuthException if the token cannot be obtained or refreshed
+     * @throws TransientOAuthException if the token cannot be refreshed for a temporary reason
+     * @throws OAuthException if the token cannot be refreshed and the account has to be paired again
      */
     void refreshToken(String serviceHandle);
 
     /**
-     * Gets the currently stored access token from persistent storage.
+     * Gets the currently stored access token from persistent storage. An expired token is refreshed.
      *
      * @param serviceHandle The service handle identifying the internal OAuth configuration.
      * @return The currently stored access token or an empty {@link Optional} if there is no stored token.
+     * @throws TransientOAuthException if the token cannot be obtained for a temporary reason
+     * @throws OAuthException if the token cannot be refreshed and the account has to be paired again
      */
     Optional<String> getAccessTokenFromStorage(String serviceHandle);
 

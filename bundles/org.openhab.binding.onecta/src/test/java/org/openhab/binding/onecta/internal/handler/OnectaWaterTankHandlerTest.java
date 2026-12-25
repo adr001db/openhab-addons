@@ -28,6 +28,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.openhab.binding.onecta.internal.api.Enums;
+import org.openhab.binding.onecta.internal.exception.DaikinCommunicationException;
 import org.openhab.binding.onecta.internal.service.ChannelsRefreshDelay;
 import org.openhab.binding.onecta.internal.service.DataTransportService;
 import org.openhab.core.config.core.Configuration;
@@ -247,7 +248,7 @@ public class OnectaWaterTankHandlerTest {
     }
 
     @Test
-    public void handleCommandTest() {
+    public void handleCommandTest() throws Exception {
         handler.handleCommand(new ChannelUID(new ThingUID("1:2:3"), CHANNEL_HWT_POWER), OnOffType.ON);
         verify(dataTransServiceMock).setPowerOnOff(Enums.OnOff.ON);
 
@@ -259,5 +260,17 @@ public class OnectaWaterTankHandlerTest {
 
         verify(callbackMock, times(3)).statusUpdated(eq(thingMock),
                 argThat(arg -> arg.getStatus().equals(ThingStatus.ONLINE)));
+    }
+
+    @Test
+    public void failedCommandSetsTheThingOffline() throws Exception {
+        doThrow(new DaikinCommunicationException("HTTP status 400")).when(dataTransServiceMock).setPowerOnOff(any());
+
+        handler.handleCommand(new ChannelUID(new ThingUID("1:2:3"), CHANNEL_HWT_POWER), OnOffType.ON);
+
+        verify(callbackMock).statusUpdated(eq(thingMock), argThat(arg -> arg.getStatus() == ThingStatus.OFFLINE
+                && arg.getStatusDetail() == ThingStatusDetail.COMMUNICATION_ERROR));
+        verify(callbackMock, never()).statusUpdated(eq(thingMock),
+                argThat(arg -> arg.getStatus() == ThingStatus.ONLINE));
     }
 }

@@ -21,6 +21,7 @@ import java.util.Optional;
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.binding.onecta.internal.api.Enums;
+import org.openhab.binding.onecta.internal.exception.DaikinCommunicationException;
 import org.openhab.binding.onecta.internal.service.ChannelsRefreshDelay;
 import org.openhab.binding.onecta.internal.service.DataTransportService;
 import org.openhab.binding.onecta.internal.type.TypeHandler;
@@ -129,7 +130,8 @@ public class OnectaDeviceHandler extends AbstractOnectaHandler {
             }
 
             updateStatus(ThingStatus.ONLINE);
-        } catch (RuntimeException e) {
+        } catch (DaikinCommunicationException | RuntimeException e) {
+            logger.debug("Failed to send command {} to {}", command, channelUID, e);
             updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR, e.getMessage());
         }
     }
