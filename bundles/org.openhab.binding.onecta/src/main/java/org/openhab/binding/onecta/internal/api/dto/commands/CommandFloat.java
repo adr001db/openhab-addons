@@ -19,10 +19,6 @@ public class CommandFloat {
     public float value;
     public String path;
 
-    public CommandFloat(float value) {
-        this.value = value;
-    }
-
     public CommandFloat(float value, String path) {
         this.value = value;
         this.path = path;

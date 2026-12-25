@@ -12,143 +12,126 @@
  */
 package org.openhab.binding.onecta.internal.api;
 
+import java.util.Arrays;
+import java.util.Objects;
+
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
+ * The values used by the Onecta API and their names in openHAB.
+ *
+ * The {@code fromValue} methods return {@code null} for values that are not known to the binding, because another value
+ * would pretend a state the unit does not have.
+ *
  * @author Alexander Drent - Initial contribution
  */
 @NonNullByDefault
 public class Enums {
-    public enum OnOff {
+
+    private interface ApiValue {
+        String getValue();
+    }
+
+    private static <E extends Enum<E> & ApiValue> @Nullable E find(Class<E> type, @Nullable String value) {
+        if (value == null) {
+            return null;
+        }
+        for (E constant : Objects.requireNonNull(type.getEnumConstants())) {
+            if (constant.getValue().equals(value)) {
+                return constant;
+            }
+        }
+        return null;
+    }
+
+    public enum OnOff implements ApiValue {
         ON("on"),
         OFF("off");
 
-        private static final Logger LOGGER = LoggerFactory.getLogger(OnOff.class);
         private final String value;
 
         OnOff(String value) {
             this.value = value;
         }
 
+        @Override
         public String getValue() {
             return value;
         }
 
-        public static OnOff fromValue(String value) {
-            for (OnOff m : OnOff.values()) {
-                if (m.getValue().equals(value)) {
-                    return m;
-                }
-            }
-
-            LOGGER.debug("Unexpected OnOff value of \"{}\"", value);
-
-            // Default to off
-            return OFF;
+        public static @Nullable OnOff fromValue(@Nullable String value) {
+            return find(OnOff.class, value);
         }
     }
 
-    public enum OperationMode {
-        UNKNOWN(""),
+    public enum OperationMode implements ApiValue {
         AUTO("auto"),
         DEHUMIDIFIER("dry"),
         COLD("cooling"),
         HEAT("heating"),
         FAN("fanOnly");
 
-        private static final Logger LOGGER = LoggerFactory.getLogger(OperationMode.class);
         private final String value;
 
         OperationMode(String value) {
             this.value = value;
         }
 
+        @Override
         public String getValue() {
             return value;
         }
 
-        public static OperationMode fromValue(String value) {
-            for (OperationMode m : OperationMode.values()) {
-                if (m.getValue().equals(value)) {
-                    return m;
-                }
-            }
-
-            LOGGER.debug("Unexpected Mode value of \"{}\"", value);
-
-            // Default to auto
-            return AUTO;
+        public static @Nullable OperationMode fromValue(@Nullable String value) {
+            return find(OperationMode.class, value);
         }
     }
 
-    public enum HeatupMode {
-        UNKNOWN(""),
+    public enum HeatupMode implements ApiValue {
         REHEATONLY("reheatOnly"),
         SCHEDULEONLY("scheduleOnly"),
         REHEATSCHEDULE("reheatSchedule");
 
-        private static final Logger LOGGER = LoggerFactory.getLogger(HeatupMode.class);
         private final String value;
 
         HeatupMode(String value) {
             this.value = value;
         }
 
+        @Override
         public String getValue() {
             return value;
         }
 
-        public static HeatupMode fromValue(String value) {
-            for (HeatupMode m : HeatupMode.values()) {
-                if (m.getValue().equals(value)) {
-                    return m;
-                }
-            }
-
-            LOGGER.debug("Unexpected Mode value of \"{}\"", value);
-
-            // Default to unknown
-            return UNKNOWN;
+        public static @Nullable HeatupMode fromValue(@Nullable String value) {
+            return find(HeatupMode.class, value);
         }
     }
 
-    public enum SetpointMode {
-        UNKNOWN(""),
+    public enum SetpointMode implements ApiValue {
         WEATHERDEPENDENT("weatherDependent"),
         FIXED("fixed");
 
-        private static final Logger LOGGER = LoggerFactory.getLogger(SetpointMode.class);
         private final String value;
 
         SetpointMode(String value) {
             this.value = value;
         }
 
+        @Override
         public String getValue() {
             return value;
         }
 
-        public static SetpointMode fromValue(String value) {
-            for (SetpointMode m : SetpointMode.values()) {
-                if (m.getValue().equals(value)) {
-                    return m;
-                }
-            }
-
-            LOGGER.debug("Unexpected Mode value of \"{}\"", value);
-
-            // Default to unknown
-            return UNKNOWN;
+        public static @Nullable SetpointMode fromValue(@Nullable String value) {
+            return find(SetpointMode.class, value);
         }
     }
 
     public enum ManagementPoint {
         GATEWAY("gateway"),
         CLIMATECONTROL("climateControl"),
-        OUTDOORUNIT("outdoorUnit"),
         WATERTANK("domesticHotWaterTank");
 
         private final String value;
@@ -162,53 +145,34 @@ public class Enums {
         }
     }
 
-    public enum SensorData {
-        ROOMTEMP("roomTemperature"),
-        ROOMHUMINITY("roomHumidity"),
-        OUTDOORTEMP("outdoorTemperature"),
-        LEAVINGWATERTEMP("leavingWaterTemperature");
-
-        private final String value;
-
-        SensorData(String value) {
-            this.value = value;
-        }
-
-        public String getValue() {
-            return value;
-        }
-    }
-
-    public enum FanSpeed {
+    public enum FanSpeed implements ApiValue {
         AUTO("auto"),
         SILENCE("quiet"),
         LEVEL_1("fixed_1"),
         LEVEL_2("fixed_2"),
         LEVEL_3("fixed_3"),
         LEVEL_4("fixed_4"),
-        LEVEL_5("fixed_5"),
-        NOTAVAILABLE("notavailable");
+        LEVEL_5("fixed_5");
 
-        private static final Logger LOGGER = LoggerFactory.getLogger(FanSpeed.class);
+        public static final String MODE_FIXED = "fixed";
+
         private final String value;
         private final String mode;
-        private final Integer speed;
+        private final int speed;
 
         FanSpeed(String value) {
             this.value = value;
-            this.mode = value.split("_")[0];
-            if (value.contains("_")) {
-                this.speed = Integer.parseInt(value.split("_")[1]);
-            } else {
-                this.speed = 0;
-            }
+            String[] parts = value.split("_");
+            this.mode = parts[0];
+            this.speed = parts.length > 1 ? Integer.parseInt(parts[1]) : 0;
         }
 
+        @Override
         public String getValue() {
             return value;
         }
 
-        public Integer getValueSpeed() {
+        public int getValueSpeed() {
             return speed;
         }
 
@@ -216,238 +180,87 @@ public class Enums {
             return mode;
         }
 
-        public static FanSpeed fromValue(String value) {
-            for (FanSpeed m : FanSpeed.values()) {
-                if (m.getValue().equals(value)) {
-                    return m;
-                }
-            }
-            LOGGER.debug("Unexpected FanSpeed value of \"{}\"", value);
-
-            // Default to auto
-            return AUTO;
+        public static @Nullable FanSpeed fromValue(@Nullable String value) {
+            return find(FanSpeed.class, value);
         }
     }
 
-    public enum FanSpeedMode {
-        AUTO("auto"),
-        SILENCE("quiet"),
-        FIXED("fixed");
-
-        private static final Logger LOGGER = LoggerFactory.getLogger(FanSpeedMode.class);
-        private final String value;
-
-        FanSpeedMode(String value) {
-            this.value = value;
-        }
-
-        public String getValue() {
-            return value;
-        }
-
-        public static FanSpeedMode fromValue(String value) {
-            for (FanSpeedMode m : FanSpeedMode.values()) {
-                if (m.getValue().equals(value)) {
-                    return m;
-                }
-            }
-            LOGGER.debug("Unexpected FanSpeedMode value of \"{}\"", value);
-
-            // Default to auto
-            return AUTO;
-        }
-    }
-
-    public enum FanMovementHor {
+    public enum FanMovementHor implements ApiValue {
         STOPPED("stop"),
-        SWING("swing"),
-        NOTAVAILABLE("notavailable");
+        SWING("swing");
 
-        private static final Logger LOGGER = LoggerFactory.getLogger(FanMovementHor.class);
         private final String value;
 
         FanMovementHor(String value) {
             this.value = value;
         }
 
+        @Override
         public String getValue() {
             return value;
         }
 
-        public static FanMovementHor fromValue(@Nullable String value) {
-            for (FanMovementHor m : FanMovementHor.values()) {
-                if (m.getValue().equals(value)) {
-                    return m;
-                }
-            }
-            LOGGER.debug("Unexpected FanMovementHor value of \"{}\"", value);
-
-            // Default to notavailable
-            return NOTAVAILABLE;
+        public static @Nullable FanMovementHor fromValue(@Nullable String value) {
+            return find(FanMovementHor.class, value);
         }
     }
 
-    public enum FanMovementVer {
+    public enum FanMovementVer implements ApiValue {
         STOPPED("stop"),
         SWING("swing"),
         WINDNICE("windNice"),
-        NOTAVAILABLE("notavailable");
+        FLOORHEATING("floorHeatingAirflow");
 
-        private static final Logger LOGGER = LoggerFactory.getLogger(FanMovementVer.class);
         private final String value;
 
         FanMovementVer(String value) {
             this.value = value;
         }
 
+        @Override
         public String getValue() {
             return value;
         }
 
-        public static FanMovementVer fromValue(@Nullable String value) {
-            for (FanMovementVer m : FanMovementVer.values()) {
-                if (m.getValue().equalsIgnoreCase(value)) {
-                    return m;
-                }
-            }
-            LOGGER.debug("Unexpected FanMovementVer value of \"{}\"", value);
-
-            // Default to notavailable
-            return NOTAVAILABLE;
+        public static @Nullable FanMovementVer fromValue(@Nullable String value) {
+            return find(FanMovementVer.class, value);
         }
     }
 
+    /**
+     * Combines the movement in both directions.
+     */
     public enum FanMovement {
-        UNKNOWN(-1),
-        STOPPED(0),
-        VERTICAL(1),
-        VERTICAL_EXTRA(4),
-        HORIZONTAL(2),
-        VERTICAL_AND_HORIZONTAL(3),
-        VERTICAL_AND_HORIZONTAL_EXTRA(5);
+        STOPPED(FanMovementHor.STOPPED, FanMovementVer.STOPPED),
+        VERTICAL(FanMovementHor.STOPPED, FanMovementVer.SWING),
+        VERTICAL_EXTRA(FanMovementHor.STOPPED, FanMovementVer.WINDNICE),
+        HORIZONTAL(FanMovementHor.SWING, FanMovementVer.STOPPED),
+        VERTICAL_AND_HORIZONTAL(FanMovementHor.SWING, FanMovementVer.SWING),
+        VERTICAL_AND_HORIZONTAL_EXTRA(FanMovementHor.SWING, FanMovementVer.WINDNICE);
 
-        private static final Logger LOGGER = LoggerFactory.getLogger(FanMovement.class);
-        private final int value;
+        private final FanMovementHor horizontal;
+        private final FanMovementVer vertical;
 
-        FanMovement(int value) {
-            this.value = value;
+        FanMovement(FanMovementHor horizontal, FanMovementVer vertical) {
+            this.horizontal = horizontal;
+            this.vertical = vertical;
         }
 
-        public int getValue() {
-            return value;
+        public FanMovementHor getHorizontal() {
+            return horizontal;
         }
 
-        public static FanMovement fromValue(int value) {
-            for (FanMovement m : FanMovement.values()) {
-                if (m.getValue() == value) {
-                    return m;
-                }
-            }
-            LOGGER.debug("Unexpected FanMovement value of \"{}\"", value);
-
-            // Default to stopped
-            return STOPPED;
-        }
-    }
-
-    public enum DemandControl {
-
-        OFF("off"),
-        AUTO("auto"),
-        FIXED("fixed"),
-        SCHEDULED("scheduled");
-
-        private static final Logger LOGGER = LoggerFactory.getLogger(DemandControl.class);
-        private final String value;
-
-        DemandControl(String value) {
-            this.value = value;
+        public FanMovementVer getVertical() {
+            return vertical;
         }
 
-        public String getValue() {
-            return value;
-        }
-
-        public static DemandControl fromValue(String value) {
-            for (DemandControl m : DemandControl.values()) {
-                if (m.getValue().equals(value)) {
-                    return m;
-                }
-            }
-            LOGGER.debug("Unexpected DemandControl value of \"{}\"", value);
-
-            // Default to off
-            return OFF;
-        }
-    }
-
-    public enum AdvancedMode {
-        STREAMER("13"),
-        ECO("12"),
-        POWERFUL("2"),
-        POWERFUL_STREAMER("2/13"),
-        ECO_STREAMER("12/13"),
-        OFF(""),
-        UNKNOWN("??");
-
-        private static final Logger LOGGER = LoggerFactory.getLogger(AdvancedMode.class);
-        private final String value;
-
-        AdvancedMode(String value) {
-            this.value = value;
-        }
-
-        public String getValue() {
-            return value;
-        }
-
-        public boolean isStreamerActive() {
-            return this.equals(STREAMER) || this.equals(POWERFUL_STREAMER) || this.equals(ECO_STREAMER);
-        }
-
-        public boolean isUndefined() {
-            return this.equals(UNKNOWN);
-        }
-
-        public static AdvancedMode fromValue(String value) {
-            for (AdvancedMode m : AdvancedMode.values()) {
-                if (m.getValue().equals(value)) {
-                    return m;
-                }
-            }
-            LOGGER.debug("Unexpected AdvancedMode value of \"{}\"", value);
-
-            // Default to UNKNOWN
-            return UNKNOWN;
-        }
-    }
-
-    public enum SpecialMode {
-        NORMAL("0"),
-        POWERFUL("1"),
-        ECO("2");
-
-        private final String value;
-
-        SpecialMode(String value) {
-            this.value = value;
-        }
-
-        public String getValue() {
-            return value;
-        }
-
-        public static SpecialMode fromAdvancedMode(AdvancedMode advMode) {
-            switch (advMode) {
-                case POWERFUL:
-                case POWERFUL_STREAMER:
-                    return SpecialMode.POWERFUL;
-                case ECO:
-                case ECO_STREAMER:
-                    return SpecialMode.ECO;
-            }
-            // default to normal
-            return NORMAL;
+        /**
+         * @return the combination of both movements, or {@code null} if there is none
+         */
+        public static @Nullable FanMovement of(FanMovementHor horizontal, FanMovementVer vertical) {
+            return Arrays.stream(values())
+                    .filter(movement -> movement.horizontal == horizontal && movement.vertical == vertical).findFirst()
+                    .orElse(null);
         }
     }
 }

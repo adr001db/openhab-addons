@@ -17,6 +17,7 @@ import static org.mockito.Mockito.*;
 import static org.openhab.binding.onecta.internal.constants.OnectaBridgeConstants.*;
 
 import java.lang.reflect.Field;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Objects;
 
@@ -26,17 +27,19 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.openhab.binding.onecta.internal.handler.*;
+import org.openhab.binding.onecta.internal.handler.OnectaBridgeHandler;
+import org.openhab.binding.onecta.internal.handler.OnectaDeviceHandler;
+import org.openhab.binding.onecta.internal.handler.OnectaGatewayHandler;
+import org.openhab.binding.onecta.internal.handler.OnectaWaterTankHandler;
 import org.openhab.binding.onecta.internal.oauth2.auth.OAuthTokenRefresher;
-import org.openhab.core.config.core.Configuration;
-import org.openhab.core.i18n.TimeZoneProvider;
 import org.openhab.core.io.net.http.HttpClientFactory;
 import org.openhab.core.thing.Bridge;
 import org.openhab.core.thing.Thing;
-import org.openhab.core.thing.ThingStatus;
+import org.openhab.core.thing.ThingTypeUID;
 import org.openhab.core.thing.ThingUID;
 import org.openhab.core.thing.binding.BaseThingHandlerFactory;
-import org.openhab.core.thing.binding.ThingHandler;
+import org.openhab.core.thing.binding.builder.BridgeBuilder;
+import org.openhab.core.thing.binding.builder.ThingBuilder;
 import org.osgi.framework.BundleContext;
 
 /**
@@ -47,30 +50,19 @@ import org.osgi.framework.BundleContext;
 @ExtendWith(MockitoExtension.class)
 public class OnectaBridgeHandlerFactoryTest {
 
-    public static final String UNITID = "ThisIsAUnitID";
-
     private OnectaBridgeHandlerFactory handler;
     @Mock
     private HttpClientFactory httpClientFactoryMock;
     @Mock
     private OAuthTokenRefresher openHabOAuthTokenRefresher;
     @Mock
-    private TimeZoneProvider timeZoneProviderMock;
-    @Mock
-    private OnectaBridgeHandler onectaBridgeHandlerMock;
-    @Mock
-    private OnectaDeviceHandler onectaDeviceHandlerMock;
-    @Mock
-    private OnectaGatewayHandler onectaGatewayHandlerMock;
-    @Mock
-    private OnectaWaterTankHandler onectaWaterTankHandlerMock;
-    @Mock
     private BundleContext bundleContextMock;
 
     @BeforeEach
     public void setUp() {
         when(httpClientFactoryMock.getCommonHttpClient()).thenReturn(mock(HttpClient.class));
-        handler = new OnectaBridgeHandlerFactory(httpClientFactoryMock, openHabOAuthTokenRefresher);
+        handler = new OnectaBridgeHandlerFactory(httpClientFactoryMock, openHabOAuthTokenRefresher,
+                ZoneId::systemDefault);
     }
 
     @Test
@@ -83,32 +75,20 @@ public class OnectaBridgeHandlerFactoryTest {
 
     @Test
     public void createHandlerTest() throws NoSuchFieldException, IllegalAccessException {
-
         Field privateDataTransServiceField = BaseThingHandlerFactory.class.getDeclaredField("bundleContext");
         privateDataTransServiceField.setAccessible(true);
         privateDataTransServiceField.set(handler, bundleContextMock);
 
-        Thing bridgeThing = new DummyBridge(THING_TYPE_BRIDGE, onectaBridgeHandlerMock, ThingStatus.ONLINE);
-        ThingHandler thingHandler = handler.createHandler(bridgeThing);
-        assertInstanceOf(OnectaBridgeHandler.class, thingHandler);
+        assertInstanceOf(OnectaBridgeHandler.class,
+                handler.createHandler(BridgeBuilder.create(THING_TYPE_BRIDGE, "account").build()));
+        assertInstanceOf(OnectaDeviceHandler.class, handler.createHandler(thing(THING_TYPE_CLIMATECONTROL)));
+        assertInstanceOf(OnectaGatewayHandler.class, handler.createHandler(thing(THING_TYPE_GATEWAY)));
+        assertInstanceOf(OnectaWaterTankHandler.class, handler.createHandler(thing(THING_TYPE_WATERTANK)));
+        assertNull(handler.createHandler(thing(new ThingTypeUID("onecta", "other"))));
+    }
 
-        Configuration configuration = new Configuration();
-        configuration.put(CONFIG_PAR_UNITID, UNITID);
-
-        DummyThing dummyThing = new DummyThing(THING_TYPE_CLIMATECONTROL, onectaDeviceHandlerMock, ThingStatus.ONLINE);
-        dummyThing.setConfiguration(configuration);
-        thingHandler = handler.createHandler(dummyThing);
-        assertInstanceOf(OnectaDeviceHandler.class, thingHandler);
-
-        dummyThing = new DummyThing(THING_TYPE_GATEWAY, onectaGatewayHandlerMock, ThingStatus.ONLINE);
-        dummyThing.setConfiguration(configuration);
-        thingHandler = handler.createHandler(dummyThing);
-        assertInstanceOf(OnectaGatewayHandler.class, thingHandler);
-
-        dummyThing = new DummyThing(THING_TYPE_WATERTANK, onectaWaterTankHandlerMock, ThingStatus.ONLINE);
-        dummyThing.setConfiguration(configuration);
-        thingHandler = handler.createHandler(dummyThing);
-        assertInstanceOf(OnectaWaterTankHandler.class, thingHandler);
+    private static Thing thing(ThingTypeUID thingTypeUID) {
+        return ThingBuilder.create(thingTypeUID, "unit").build();
     }
 
     @Test

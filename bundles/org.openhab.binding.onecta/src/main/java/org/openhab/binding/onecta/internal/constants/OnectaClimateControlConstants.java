@@ -35,7 +35,6 @@ public class OnectaClimateControlConstants {
     public static final String CHANNEL_AC_POWER = "basic#power";
     public static final String CHANNEL_AC_POWERFULMODE = "basic#powerful-mode";
     public static final String CHANNEL_AC_OPERATIONMODE = "basic#operation-mode";
-    public static final String CHANNEL_AC_NAME = "basic#name";
     public static final String CHANNEL_AC_FANSPEED = "basic#fan-speed";
     public static final String CHANNEL_AC_FANMOVEMENT_HOR = "basic#fan-dir-hor";
     public static final String CHANNEL_AC_FANMOVEMENT_VER = "basic#fan-dir-ver";

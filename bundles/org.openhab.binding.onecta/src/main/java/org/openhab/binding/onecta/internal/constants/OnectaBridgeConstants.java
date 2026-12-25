@@ -37,7 +37,6 @@ public class OnectaBridgeConstants {
     public static final String DEVICE_TYPE_WATERTANK = "domestic-hot-water-tank";
 
     // List of config parameters
-    public static final String CONFIG_PAR_REFRESHINTERVAL = "refreshInterval";
     public static final String CONFIG_PAR_UNITID = "unitID";
 
     // List of all Bridge Thing Type UIDs

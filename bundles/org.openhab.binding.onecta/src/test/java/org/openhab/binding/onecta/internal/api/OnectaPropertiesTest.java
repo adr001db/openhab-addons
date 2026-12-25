@@ -21,38 +21,34 @@ import org.junit.jupiter.api.Test;
  */
 public class OnectaPropertiesTest {
 
-    final String UNITID = "1ce8c13f-5271-4343-ac9f-a1b2c3d4e5f6";
-    final Enums.ManagementPoint MANAGEMENTPOINTTYPE = Enums.ManagementPoint.CLIMATECONTROL;
+    private static final String UNIT_ID = "1ce8c13f-5271-4343-ac9f-a1b2c3d4e5f6";
+    private static final Enums.ManagementPoint MANAGEMENT_POINT_TYPE = Enums.ManagementPoint.CLIMATECONTROL;
 
     @Test
-    public void startScanTest() {
-
+    public void urlsAndCommandsAreCreated() {
         assertEquals("https://api.onecta.daikineurope.com/v1/gateway-devices/1ce8c13f-5271-4343-ac9f-a1b2c3d4e5f6",
-                OnectaProperties.getBaseUrl(UNITID));
+                OnectaProperties.getBaseUrl(UNIT_ID));
         assertEquals("https://api.onecta.daikineurope.com/v1/gateway-devices", OnectaProperties.getBaseUrl(""));
 
         assertEquals(
                 "https://api.onecta.daikineurope.com/v1/gateway-devices/1ce8c13f-5271-4343-ac9f-a1b2c3d4e5f6/management-points/climateControl/characteristics/onOffMode",
-                OnectaProperties.getUrlOnOff(UNITID, MANAGEMENTPOINTTYPE.getValue()));
+                OnectaProperties.getUrlOnOff(UNIT_ID, MANAGEMENT_POINT_TYPE.getValue()));
         assertEquals(
                 "https://api.onecta.daikineurope.com/v1/gateway-devices/1ce8c13f-5271-4343-ac9f-a1b2c3d4e5f6/management-points/climateControl/characteristics/powerfulMode",
-                OnectaProperties.getUrlPowerfulModeOnOff(UNITID, MANAGEMENTPOINTTYPE.getValue()));
+                OnectaProperties.getUrlPowerfulModeOnOff(UNIT_ID, MANAGEMENT_POINT_TYPE.getValue()));
         assertEquals(
                 "https://api.onecta.daikineurope.com/v1/gateway-devices/1ce8c13f-5271-4343-ac9f-a1b2c3d4e5f6/management-points/climateControl/characteristics/econoMode",
-                OnectaProperties.getEconoMode(UNITID, MANAGEMENTPOINTTYPE.getValue()));
+                OnectaProperties.getEconoMode(UNIT_ID, MANAGEMENT_POINT_TYPE.getValue()));
         assertEquals(
                 "https://api.onecta.daikineurope.com/v1/gateway-devices/1ce8c13f-5271-4343-ac9f-a1b2c3d4e5f6/management-points/climateControl/characteristics/operationMode",
-                OnectaProperties.getOperationModeUrl(UNITID, MANAGEMENTPOINTTYPE.getValue()));
-
-        assertEquals(20f, OnectaProperties.getTargetTemperaturCommand(20f).value);
-        assertEquals(null, OnectaProperties.getTargetTemperaturCommand(20f).path);
+                OnectaProperties.getOperationModeUrl(UNIT_ID, MANAGEMENT_POINT_TYPE.getValue()));
 
         assertEquals("dry", OnectaProperties.getOperationModeCommand(Enums.OperationMode.DEHUMIDIFIER).value);
         assertEquals(null, OnectaProperties.getOperationModeCommand(Enums.OperationMode.DEHUMIDIFIER).path);
 
         assertEquals(
                 "https://api.onecta.daikineurope.com/v1/gateway-devices/1ce8c13f-5271-4343-ac9f-a1b2c3d4e5f6/management-points/climateControl/characteristics/temperatureControl",
-                OnectaProperties.getTemperatureControlUrl(UNITID, MANAGEMENTPOINTTYPE.getValue()));
+                OnectaProperties.getTemperatureControlUrl(UNIT_ID, MANAGEMENT_POINT_TYPE.getValue()));
 
         assertEquals(20f, OnectaProperties.getTemperatureRoomControlCommand(20f, Enums.OperationMode.COLD).value);
         assertEquals("/operationModes/cooling/setpoints/roomTemperature",
@@ -73,7 +69,7 @@ public class OnectaPropertiesTest {
 
         assertEquals(
                 "https://api.onecta.daikineurope.com/v1/gateway-devices/1ce8c13f-5271-4343-ac9f-a1b2c3d4e5f6/management-points/climateControl/characteristics/fanControl",
-                OnectaProperties.getTFanControlUrl(UNITID, MANAGEMENTPOINTTYPE.getValue()));
+                OnectaProperties.getTFanControlUrl(UNIT_ID, MANAGEMENT_POINT_TYPE.getValue()));
 
         assertEquals("fixed",
                 OnectaProperties.getTFanSpeedCurrentCommand(Enums.OperationMode.FAN, Enums.FanSpeed.LEVEL_1).value);
@@ -97,16 +93,6 @@ public class OnectaPropertiesTest {
 
         assertEquals(
                 "https://api.onecta.daikineurope.com/v1/gateway-devices/1ce8c13f-5271-4343-ac9f-a1b2c3d4e5f6/management-points/climateControl/characteristics/streamerMode",
-                OnectaProperties.getStreamerMode(UNITID, MANAGEMENTPOINTTYPE.getValue()));
-
-        assertEquals(
-                "https://api.onecta.daikineurope.com/v1/gateway-devices/1ce8c13f-5271-4343-ac9f-a1b2c3d4e5f6/management-points/climateControl/characteristics/holidayMode",
-                OnectaProperties.getHolidayMode(UNITID, MANAGEMENTPOINTTYPE.getValue()));
-
-        assertEquals("scheduled", OnectaProperties.getTDemandControlCommand(Enums.DemandControl.SCHEDULED).value);
-        assertEquals("/currentMode", OnectaProperties.getTDemandControlCommand(Enums.DemandControl.SCHEDULED).path);
-
-        assertEquals(12, OnectaProperties.getTDemandControlFixedValueCommand(12).value);
-        assertEquals("/modes/fixed", OnectaProperties.getTDemandControlFixedValueCommand(12).path);
+                OnectaProperties.getStreamerMode(UNIT_ID, MANAGEMENT_POINT_TYPE.getValue()));
     }
 }

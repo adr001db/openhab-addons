@@ -15,20 +15,27 @@ package org.openhab.binding.onecta.internal.api.dto.units;
 /**
  * @author Alexander Drent - Initial contribution
  */
-public class DemandControl {
-    private String ref;
-    private boolean settable;
-    private DemandControlValue value;
+public class GatewaySubValueString {
+    private Boolean settable;
+    private String value;
+    private String[] values;
 
-    public String getRef() {
-        return ref;
-    }
-
+    /**
+     * @return whether commands are allowed, which is assumed if Onecta does not state anything
+     */
     public boolean isSettable() {
-        return settable;
+        return !Boolean.FALSE.equals(settable);
     }
 
-    public DemandControlValue getValue() {
+    public String getValue() {
         return value;
+    }
+
+    public void setValue(String value) {
+        this.value = value;
+    }
+
+    public String[] getValues() {
+        return values;
     }
 }

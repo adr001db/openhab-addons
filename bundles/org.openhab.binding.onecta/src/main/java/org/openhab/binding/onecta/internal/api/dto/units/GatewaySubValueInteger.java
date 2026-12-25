@@ -15,30 +15,20 @@ package org.openhab.binding.onecta.internal.api.dto.units;
 /**
  * @author Alexander Drent - Initial contribution
  */
-public class DemandControlModesFixed {
-    private Integer stepValue;
+public class GatewaySubValueInteger {
+    private boolean settable;
     private Integer value;
-    private Integer minValue;
-    private Integer maxValue;
-    private Boolean settable;
+    private Integer[] values;
 
-    public Integer getStepValue() {
-        return stepValue;
+    public boolean isSettable() {
+        return settable;
     }
 
     public Integer getValue() {
         return value;
     }
 
-    public Integer getMinValue() {
-        return minValue;
-    }
-
-    public Integer getMaxValue() {
-        return maxValue;
-    }
-
-    public Boolean getSettable() {
-        return settable;
+    public Integer[] getValues() {
+        return values;
     }
 }

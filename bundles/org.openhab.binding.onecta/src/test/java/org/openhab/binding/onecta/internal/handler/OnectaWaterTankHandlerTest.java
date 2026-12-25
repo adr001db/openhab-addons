@@ -12,265 +12,100 @@
  */
 package org.openhab.binding.onecta.internal.handler;
 
-import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
-import static org.openhab.binding.onecta.internal.constants.OnectaClimateControlConstants.CHANNEL_AC_OPERATIONMODE;
+import static org.openhab.binding.onecta.internal.constants.OnectaBridgeConstants.*;
 import static org.openhab.binding.onecta.internal.constants.OnectaWaterTankConstants.*;
 
-import java.lang.reflect.Field;
-import java.util.Map;
-
-import org.junit.jupiter.api.AfterEach;
+import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 import org.openhab.binding.onecta.internal.api.Enums;
-import org.openhab.binding.onecta.internal.exception.DaikinCommunicationException;
-import org.openhab.binding.onecta.internal.service.ChannelsRefreshDelay;
-import org.openhab.binding.onecta.internal.service.DataTransportService;
-import org.openhab.core.config.core.Configuration;
-import org.openhab.core.library.types.*;
-import org.openhab.core.thing.*;
-import org.openhab.core.thing.binding.ThingHandlerCallback;
-import org.openhab.core.types.UnDefType;
+import org.openhab.core.library.types.OnOffType;
+import org.openhab.core.library.types.QuantityType;
+import org.openhab.core.library.types.StringType;
+import org.openhab.core.thing.ThingStatus;
+
+import com.google.gson.JsonObject;
 
 /**
+ * Tests for {@link OnectaWaterTankHandler}.
  *
  * @author Alexander Drent - Initial contribution
- *
+ * @author Christian Schreiner - Test with the responses of Onecta
  */
-@ExtendWith(MockitoExtension.class)
-public class OnectaWaterTankHandlerTest {
+@NonNullByDefault
+public class OnectaWaterTankHandlerTest extends AbstractHandlerTest {
 
-    private OnectaWaterTankHandler handler;
+    private static final String EMBEDDED_ID = "2";
 
-    @Mock
-    private ThingHandlerCallback callbackMock;
-
-    @Mock
-    private Thing thingMock;
-
-    @Mock
-    private DataTransportService dataTransServiceMock;
-
-    @Mock
-    private ChannelsRefreshDelay channelsRefreshDelayMock;
+    private @NonNullByDefault({}) OnectaWaterTankHandler handler;
 
     @BeforeEach
-    public void setUp() throws NoSuchFieldException, IllegalAccessException {
-        Configuration thingConfiguration = new Configuration();
-        thingConfiguration.setProperties(Map.of("unitID", "ThisIsDummyID", "refreshDelay", "10"));
-        when(thingMock.getConfiguration()).thenReturn(thingConfiguration);
-        handler = new OnectaWaterTankHandler(thingMock);
-        handler.setCallback(callbackMock);
-
-        // add Mock dataTransServiceMock to handler
-        Field privateDataTransServiceField = OnectaWaterTankHandler.class.getDeclaredField("dataTransService");
-        privateDataTransServiceField.setAccessible(true);
-        privateDataTransServiceField.set(handler, dataTransServiceMock);
-
-        // add Mock channelsRefreshDelayMock to handler
-        Field privateChannelsRefreshDelayField = OnectaWaterTankHandler.class.getDeclaredField("channelsRefreshDelay");
-        privateChannelsRefreshDelayField.setAccessible(true);
-        privateChannelsRefreshDelayField.set(handler, channelsRefreshDelayMock);
-
-        lenient().when(thingMock.getUID()).thenReturn(new ThingUID("onecta", "domesticHotWaterTank", "bridge"));
-    }
-
-    @AfterEach
-    public void tearDown() {
-        // Free any resources, like open database connections, files etc.
-        handler.dispose();
-    }
-
-    @Test
-    public void initializeShouldCallTheCallback() {
-        // we expect the handler#initialize method to call the callbackMock during execution and
-        // pass it the thingMock and a ThingStatusInfo object containing the ThingStatus of the thingMock.
-        when(dataTransServiceMock.isAvailable()).thenReturn(true);
+    public void setUp() {
+        unitReports(readUnit(UNIT_HEAT_PUMP));
+        handler = createHandler(THING_TYPE_WATERTANK, OnectaWaterTankHandler::new, UNIT_HEAT_PUMP);
         handler.initialize();
-        verify(callbackMock).statusUpdated(eq(thingMock), argThat(arg -> arg.getStatus().equals(ThingStatus.ONLINE)));
     }
 
     @Test
-    public void refreshDeviceOkTest() {
+    public void statesHaveTheUnitsOfOnecta() {
+        var states = updatedStates();
 
-        when(dataTransServiceMock.isAvailable()).thenReturn(true);
-        when(channelsRefreshDelayMock.isDelayPassed(CHANNEL_HWT_POWER)).thenReturn(true);
-        when(channelsRefreshDelayMock.isDelayPassed(CHANNEL_AC_OPERATIONMODE)).thenReturn(true);
-        when(channelsRefreshDelayMock.isDelayPassed(CHANNEL_HWT_SETTEMP)).thenReturn(true);
-        when(channelsRefreshDelayMock.isDelayPassed(CHANNEL_HWT_SETTEMP_MIN)).thenReturn(true);
-        when(channelsRefreshDelayMock.isDelayPassed(CHANNEL_HWT_SETTEMP_MAX)).thenReturn(true);
-        when(channelsRefreshDelayMock.isDelayPassed(CHANNEL_HWT_SETTEMP_STEP)).thenReturn(true);
+        assertEquals(ThingStatus.ONLINE, lastStatus());
+        assertEquals(new QuantityType<>("43 °C"), states.get(CHANNEL_HWT_TANK_TEMPERATURE));
+        assertEquals(new QuantityType<>("50 °C"), states.get(CHANNEL_HWT_SETTEMP));
+        assertEquals(new QuantityType<>("30 °C"), states.get(CHANNEL_HWT_SETTEMP_MIN));
+        assertEquals(new QuantityType<>("60 °C"), states.get(CHANNEL_HWT_SETTEMP_MAX));
+        assertEquals(new QuantityType<>("1 °C"), states.get(CHANNEL_HWT_SETTEMP_STEP));
+        assertEquals(new StringType("HEAT"), states.get(CHANNEL_HWT_OPERATION_MODE));
+        assertEquals(OnOffType.ON, states.get(CHANNEL_HWT_IS_IN_ERROR_STATE));
+        assertEquals(OnOffType.OFF, states.get(CHANNEL_HWT_IS_HOLIDAY_MODE_ACTIVE));
+    }
 
-        when(dataTransServiceMock.getPowerOnOff()).thenReturn("ON");
-        when(dataTransServiceMock.getCurrentOperationMode()).thenReturn(Enums.OperationMode.HEAT);
-        when(dataTransServiceMock.getErrorCode()).thenReturn("Error");
-        when(dataTransServiceMock.getIsInEmergencyState()).thenReturn(true);
-        when(dataTransServiceMock.getIsInErrorState()).thenReturn(true);
-        when(dataTransServiceMock.getIsInInstallerState()).thenReturn(true);
-        when(dataTransServiceMock.getIsInWarningState()).thenReturn(true);
-        when(dataTransServiceMock.getIsHolidayModeActive()).thenReturn(true);
-        when(dataTransServiceMock.getPowerfulModeOnOff()).thenReturn("ON");
-        when(dataTransServiceMock.getHeatupMode()).thenReturn(Enums.HeatupMode.REHEATSCHEDULE);
-        when(dataTransServiceMock.getTankTemperature()).thenReturn(19.2);
-        when(dataTransServiceMock.getCurrentTankTemperatureSet()).thenReturn(20.2);
-        when(dataTransServiceMock.getCurrentTankTemperatureSetMin()).thenReturn(21.2);
-        when(dataTransServiceMock.getCurrentTankTemperatureSetMax()).thenReturn(22.2);
-        when(dataTransServiceMock.getCurrentTankTemperatureSetStep()).thenReturn(0.5);
+    @Test
+    public void commandsAreSent() throws Exception {
+        setpointIsSettable(true);
 
+        sendCommand(handler, CHANNEL_HWT_POWER, OnOffType.ON);
+        sendCommand(handler, CHANNEL_HWT_POWERFUL_MODE, OnOffType.OFF);
+        sendCommand(handler, CHANNEL_HWT_SETTEMP, new QuantityType<>("122 °F"));
+
+        verify(connectionClient).setPowerOnOff(UNIT_HEAT_PUMP, EMBEDDED_ID, Enums.OnOff.ON);
+        verify(connectionClient).setPowerfulModeOnOff(UNIT_HEAT_PUMP, EMBEDDED_ID, Enums.OnOff.OFF);
+        verify(connectionClient).setCurrentTemperatureHotWaterSet(UNIT_HEAT_PUMP, EMBEDDED_ID, Enums.OperationMode.HEAT,
+                50f);
+    }
+
+    @Test
+    public void readOnlySetpointIsRejected() throws Exception {
+        setpointIsSettable(false);
+
+        sendCommand(handler, CHANNEL_HWT_SETTEMP, new QuantityType<>("45 °C"));
+
+        verify(connectionClient, never()).setCurrentTemperatureHotWaterSet(any(), any(), any(), anyFloat());
+        assertEquals(new QuantityType<>("50 °C"), updatedStates().get(CHANNEL_HWT_SETTEMP));
+    }
+
+    private void setpointIsSettable(boolean isSettable) {
+        JsonObject unit = readUnit(UNIT_HEAT_PUMP);
+        managementPoint(unit, "domesticHotWaterTank").getAsJsonObject("temperatureControl").getAsJsonObject("value")
+                .getAsJsonObject("operationModes").getAsJsonObject("heating").getAsJsonObject("setpoints")
+                .getAsJsonObject("domesticHotWaterTemperature").addProperty("settable", isSettable);
+        unitReports(unit);
         handler.refreshDevice();
-
-        verify(callbackMock, times(0)).statusUpdated(eq(thingMock),
-                argThat(arg -> arg.getStatus().equals(ThingStatus.UNKNOWN)));
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_POWER),
-                OnOffType.from("ON"));
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_AC_OPERATIONMODE),
-                new StringType("HEAT"));
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_ERRORCODE),
-                new StringType("Error"));
-        verify(callbackMock, times(1)).stateUpdated(
-                new ChannelUID(thingMock.getUID(), CHANNEL_HWT_IS_IN_EMERGENCY_STATE), OnOffType.from("ON"));
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_IS_IN_ERROR_STATE),
-                OnOffType.from("ON"));
-        verify(callbackMock, times(1)).stateUpdated(
-                new ChannelUID(thingMock.getUID(), CHANNEL_HWT_IS_IN_INSTALLER_STATE), OnOffType.from("ON"));
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_IS_IN_WARNING_STATE),
-                OnOffType.from("ON"));
-        verify(callbackMock, times(1)).stateUpdated(
-                new ChannelUID(thingMock.getUID(), CHANNEL_HWT_IS_HOLIDAY_MODE_ACTIVE), OnOffType.from("ON"));
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_POWERFUL_MODE),
-                OnOffType.from("ON"));
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_HEATUP_MODE),
-                new StringType("REHEATSCHEDULE"));
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_TANK_TEMPERATURE),
-                new DecimalType(19.2));
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_SETTEMP),
-                new DecimalType(20.2));
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_SETTEMP_MIN),
-                new DecimalType(21.2));
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_SETTEMP_MAX),
-                new DecimalType(22.2));
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_SETTEMP_STEP),
-                new DecimalType(0.5));
     }
 
     @Test
-    public void refreshDeviceUndefTest() {
-        when(dataTransServiceMock.isAvailable()).thenReturn(true);
-        when(channelsRefreshDelayMock.isDelayPassed(CHANNEL_HWT_POWER)).thenReturn(true);
-        when(channelsRefreshDelayMock.isDelayPassed(CHANNEL_AC_OPERATIONMODE)).thenReturn(true);
-        when(channelsRefreshDelayMock.isDelayPassed(CHANNEL_HWT_SETTEMP)).thenReturn(true);
-        when(channelsRefreshDelayMock.isDelayPassed(CHANNEL_HWT_SETTEMP_MIN)).thenReturn(true);
-        when(channelsRefreshDelayMock.isDelayPassed(CHANNEL_HWT_SETTEMP_MAX)).thenReturn(true);
-        when(channelsRefreshDelayMock.isDelayPassed(CHANNEL_HWT_SETTEMP_STEP)).thenReturn(true);
+    public void setpointOutOfRangeIsRejected() throws Exception {
+        setpointIsSettable(true);
+        clearInvocations(callback);
 
-        when(dataTransServiceMock.getPowerOnOff()).thenReturn(null);
-        when(dataTransServiceMock.getCurrentOperationMode()).thenReturn(null);
-        when(dataTransServiceMock.getErrorCode()).thenReturn(null);
-        when(dataTransServiceMock.getIsInEmergencyState()).thenReturn(null);
-        when(dataTransServiceMock.getIsInErrorState()).thenReturn(null);
-        when(dataTransServiceMock.getIsInInstallerState()).thenReturn(null);
-        when(dataTransServiceMock.getIsInWarningState()).thenReturn(null);
-        when(dataTransServiceMock.getIsHolidayModeActive()).thenReturn(null);
-        when(dataTransServiceMock.getPowerfulModeOnOff()).thenReturn(null);
-        when(dataTransServiceMock.getHeatupMode()).thenReturn(null);
-        when(dataTransServiceMock.getTankTemperature()).thenReturn(null);
-        when(dataTransServiceMock.getCurrentTankTemperatureSet()).thenReturn(null);
-        when(dataTransServiceMock.getCurrentTankTemperatureSetMin()).thenReturn(null);
-        when(dataTransServiceMock.getCurrentTankTemperatureSetMax()).thenReturn(null);
-        when(dataTransServiceMock.getCurrentTankTemperatureSetStep()).thenReturn(null);
+        sendCommand(handler, CHANNEL_HWT_SETTEMP, new QuantityType<>("70 °C"));
 
-        handler.refreshDevice();
-
-        verify(callbackMock, times(0)).statusUpdated(eq(thingMock),
-                argThat(arg -> arg.getStatus().equals(ThingStatus.UNKNOWN)));
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_POWER),
-                UnDefType.UNDEF);
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_AC_OPERATIONMODE),
-                UnDefType.UNDEF);
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_ERRORCODE),
-                UnDefType.UNDEF);
-        verify(callbackMock, times(1))
-                .stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_IS_IN_EMERGENCY_STATE), UnDefType.UNDEF);
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_IS_IN_ERROR_STATE),
-                UnDefType.UNDEF);
-        verify(callbackMock, times(1))
-                .stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_IS_IN_INSTALLER_STATE), UnDefType.UNDEF);
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_IS_IN_WARNING_STATE),
-                UnDefType.UNDEF);
-        verify(callbackMock, times(1))
-                .stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_IS_HOLIDAY_MODE_ACTIVE), UnDefType.UNDEF);
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_POWERFUL_MODE),
-                UnDefType.UNDEF);
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_HEATUP_MODE),
-                UnDefType.UNDEF);
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_TANK_TEMPERATURE),
-                UnDefType.UNDEF);
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_SETTEMP),
-                UnDefType.UNDEF);
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_SETTEMP_MIN),
-                UnDefType.UNDEF);
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_SETTEMP_MAX),
-                UnDefType.UNDEF);
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_SETTEMP_STEP),
-                UnDefType.UNDEF);
-    }
-
-    @Test
-    public void refreshDeviceDelayNotPassedTest() {
-
-        lenient().when(dataTransServiceMock.isAvailable()).thenReturn(true);
-        lenient().when(channelsRefreshDelayMock.isDelayPassed(CHANNEL_HWT_POWER)).thenReturn(false);
-        lenient().when(channelsRefreshDelayMock.isDelayPassed(CHANNEL_AC_OPERATIONMODE)).thenReturn(false);
-        lenient().when(channelsRefreshDelayMock.isDelayPassed(CHANNEL_HWT_SETTEMP)).thenReturn(false);
-        lenient().when(channelsRefreshDelayMock.isDelayPassed(CHANNEL_HWT_SETTEMP_MIN)).thenReturn(false);
-        lenient().when(channelsRefreshDelayMock.isDelayPassed(CHANNEL_HWT_SETTEMP_MAX)).thenReturn(false);
-        lenient().when(channelsRefreshDelayMock.isDelayPassed(CHANNEL_HWT_SETTEMP_STEP)).thenReturn(false);
-
-        handler.refreshDevice();
-
-        verify(callbackMock, times(0)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_POWER),
-                UnDefType.UNDEF);
-        verify(callbackMock, times(0)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_AC_OPERATIONMODE),
-                UnDefType.UNDEF);
-        verify(callbackMock, times(0)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_SETTEMP),
-                UnDefType.UNDEF);
-        verify(callbackMock, times(0)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_SETTEMP_MIN),
-                UnDefType.UNDEF);
-        verify(callbackMock, times(0)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_SETTEMP_MAX),
-                UnDefType.UNDEF);
-        verify(callbackMock, times(0)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_HWT_SETTEMP_STEP),
-                UnDefType.UNDEF);
-    }
-
-    @Test
-    public void handleCommandTest() throws Exception {
-        handler.handleCommand(new ChannelUID(new ThingUID("1:2:3"), CHANNEL_HWT_POWER), OnOffType.ON);
-        verify(dataTransServiceMock).setPowerOnOff(Enums.OnOff.ON);
-
-        handler.handleCommand(new ChannelUID(new ThingUID("1:2:3"), CHANNEL_HWT_POWERFUL_MODE), OnOffType.ON);
-        verify(dataTransServiceMock).setPowerfulModeOnOff(Enums.OnOff.ON);
-
-        handler.handleCommand(new ChannelUID(new ThingUID("1:2:3"), CHANNEL_HWT_SETTEMP), new QuantityType<>("25.0"));
-        verify(dataTransServiceMock).setCurrentTankTemperatureSet(25.0f);
-
-        verify(callbackMock, times(3)).statusUpdated(eq(thingMock),
-                argThat(arg -> arg.getStatus().equals(ThingStatus.ONLINE)));
-    }
-
-    @Test
-    public void failedCommandSetsTheThingOffline() throws Exception {
-        doThrow(new DaikinCommunicationException("HTTP status 400")).when(dataTransServiceMock).setPowerOnOff(any());
-
-        handler.handleCommand(new ChannelUID(new ThingUID("1:2:3"), CHANNEL_HWT_POWER), OnOffType.ON);
-
-        verify(callbackMock).statusUpdated(eq(thingMock), argThat(arg -> arg.getStatus() == ThingStatus.OFFLINE
-                && arg.getStatusDetail() == ThingStatusDetail.COMMUNICATION_ERROR));
-        verify(callbackMock, never()).statusUpdated(eq(thingMock),
-                argThat(arg -> arg.getStatus() == ThingStatus.ONLINE));
+        verify(connectionClient, never()).setCurrentTemperatureHotWaterSet(any(), any(), any(), anyFloat());
+        assertEquals(new QuantityType<>("50 °C"), updatedStates().get(CHANNEL_HWT_SETTEMP));
+        assertTrue(updatedStatuses().isEmpty(), "the status must not change");
     }
 }

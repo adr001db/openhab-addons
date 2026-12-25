@@ -16,19 +16,14 @@ package org.openhab.binding.onecta.internal.api.dto.units;
  * @author Alexander Drent - Initial contribution
  */
 public class Electrical {
-    private String unit;
-    private Ing heating;
-    private Ing cooling;
+    private Consumption heating;
+    private Consumption cooling;
 
-    public String getUnit() {
-        return unit;
-    }
-
-    public Ing getHeating() {
+    public Consumption getHeating() {
         return heating;
     }
 
-    public Ing getCooling() {
+    public Consumption getCooling() {
         return cooling;
     }
 }

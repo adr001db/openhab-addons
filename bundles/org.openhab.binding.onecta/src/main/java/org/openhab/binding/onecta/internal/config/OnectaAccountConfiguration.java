@@ -10,20 +10,18 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-package org.openhab.binding.onecta.internal.api.dto.units;
+package org.openhab.binding.onecta.internal.config;
+
+import org.eclipse.jdt.annotation.NonNullByDefault;
 
 /**
- * @author Alexander Drent - Initial contribution
+ * Configuration of the account bridge.
+ *
+ * @author Christian Schreiner - Initial contribution
  */
-public class DemandControlValue {
-    private GatwaySubValueString currentMode;
-    private DemandControlModes modes;
+@NonNullByDefault
+public class OnectaAccountConfiguration {
 
-    public DemandControlModes getModes() {
-        return modes;
-    }
-
-    public GatwaySubValueString getCurrentMode() {
-        return currentMode;
-    }
+    /** Seconds between two polls. */
+    public int refreshInterval = 600;
 }

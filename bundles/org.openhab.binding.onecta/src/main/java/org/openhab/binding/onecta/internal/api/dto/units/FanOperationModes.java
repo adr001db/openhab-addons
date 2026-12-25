@@ -36,27 +36,7 @@ public class FanOperationModes {
             return this.fanOnly;
         } else if (Enums.OperationMode.DEHUMIDIFIER.equals(operationMode)) {
             return this.dry;
-        } else
-            return null;
-    }
-
-    public FanOnlyClass getHeating() {
-        return heating;
-    }
-
-    public FanOnlyClass getCooling() {
-        return cooling;
-    }
-
-    public FanOnlyClass getAuto() {
-        return auto;
-    }
-
-    public FanOnlyClass getDry() {
-        return dry;
-    }
-
-    public FanOnlyClass getFanOnly() {
-        return fanOnly;
+        }
+        return null;
     }
 }

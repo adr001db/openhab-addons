@@ -28,7 +28,7 @@ public class HolidayMode {
         return settable;
     }
 
-    public String getValue() {
-        return value.isEnabled() ? "ON" : "OFF";
+    public Boolean getValue() {
+        return value == null ? null : value.isEnabled();
     }
 }

@@ -21,13 +21,10 @@ import org.eclipse.jdt.annotation.NonNullByDefault;
  */
 @NonNullByDefault
 public class DaikinCommunicationForbiddenException extends DaikinCommunicationException {
+    private static final long serialVersionUID = 1L;
 
     public DaikinCommunicationForbiddenException(String message) {
         super(message);
-    }
-
-    public DaikinCommunicationForbiddenException(Throwable ex) {
-        super(ex);
     }
 
     public DaikinCommunicationForbiddenException(String message, Throwable cause) {

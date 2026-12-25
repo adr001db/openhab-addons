@@ -16,25 +16,25 @@ package org.openhab.binding.onecta.internal.api.dto.units;
  * @author Alexander Drent - Initial contribution
  */
 public class Setpoints {
-    private IconID roomTemperature;
-    private IconID leavingWaterTemperature;
-    private IconID leavingWaterOffset;
+    private NumericValue roomTemperature;
+    private NumericValue leavingWaterTemperature;
+    private NumericValue leavingWaterOffset;
 
-    private IconID domesticHotWaterTemperature;
+    private NumericValue domesticHotWaterTemperature;
 
-    public IconID getRoomTemperature() {
+    public NumericValue getRoomTemperature() {
         return roomTemperature;
     }
 
-    public IconID getLeavingWaterTemperature() {
+    public NumericValue getLeavingWaterTemperature() {
         return leavingWaterTemperature;
     }
 
-    public IconID getLeavingWaterOffset() {
+    public NumericValue getLeavingWaterOffset() {
         return leavingWaterOffset;
     }
 
-    public IconID getdomesticHotWaterTemperature() {
+    public NumericValue getdomesticHotWaterTemperature() {
         return domesticHotWaterTemperature;
     }
 }

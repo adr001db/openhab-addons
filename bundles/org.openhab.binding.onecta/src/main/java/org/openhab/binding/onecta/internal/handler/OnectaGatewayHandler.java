@@ -13,136 +13,51 @@
 package org.openhab.binding.onecta.internal.handler;
 
 import static org.openhab.binding.onecta.internal.constants.OnectaGatewayConstants.*;
+import static org.openhab.binding.onecta.internal.type.TypeHandler.*;
+
+import java.util.function.BiConsumer;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
+import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.binding.onecta.internal.api.Enums;
 import org.openhab.binding.onecta.internal.service.DataTransportService;
-import org.openhab.binding.onecta.internal.type.TypeHandler;
-import org.openhab.core.thing.ChannelUID;
+import org.openhab.core.i18n.TimeZoneProvider;
+import org.openhab.core.library.unit.Units;
 import org.openhab.core.thing.Thing;
-import org.openhab.core.thing.ThingStatus;
-import org.openhab.core.thing.ThingStatusDetail;
-import org.openhab.core.types.Command;
 import org.openhab.core.types.State;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
- * The {@link OnectaGatewayHandler} is responsible for handling commands, which are
- * sent to one of the channels.
+ * The {@link OnectaGatewayHandler} provides the data of the network interface of a unit. It does not accept commands.
  *
  * @author Alexander Drent - Initial contribution
  */
 @NonNullByDefault
 public class OnectaGatewayHandler extends AbstractOnectaHandler {
 
-    private final Logger logger = LoggerFactory.getLogger(OnectaGatewayHandler.class);
-
-    private final DataTransportService dataTransService;
-
-    public OnectaGatewayHandler(Thing thing) {
-        super(thing);
-        dataTransService = new DataTransportService(getUnitID(), Enums.ManagementPoint.GATEWAY,
-                this::getConnectionClient);
+    public OnectaGatewayHandler(Thing thing, TimeZoneProvider timeZoneProvider) {
+        super(thing, Enums.ManagementPoint.GATEWAY, timeZoneProvider);
     }
 
     @Override
-    public void handleCommand(ChannelUID channelUID, Command command) {
+    protected void readProperties(DataTransportService data, BiConsumer<String, @Nullable String> consumer) {
+        super.readProperties(data, consumer);
+        consumer.accept(Thing.PROPERTY_MODEL_ID, data.getModelInfo());
+        consumer.accept(Thing.PROPERTY_SERIAL_NUMBER, data.getSerialNumber());
+        consumer.accept(Thing.PROPERTY_FIRMWARE_VERSION, data.getFirmwareVersion());
+        consumer.accept(Thing.PROPERTY_MAC_ADDRESS, data.getMacAddress());
+        consumer.accept(PROPERTY_GW_IP_ADDRESS, data.getIpAddress());
+        consumer.accept(PROPERTY_GW_SSID, data.getSsid());
+        consumer.accept(PROPERTY_GW_WIFI_CONNECTION_SSID, data.getWifiConnectionSsid());
+        consumer.accept(PROPERTY_GW_REGION_CODE, data.getRegionCode());
+        consumer.accept(PROPERTY_GW_TIME_ZONE, data.getTimeZone());
     }
 
     @Override
-    public void initialize() {
-        updateStatus(ThingStatus.UNKNOWN);
-        thing.setProperty(PROPERTY_GW_NAME, "");
-        dataTransService.refreshUnit();
-        if (dataTransService.isAvailable()) {
-            refreshDevice();
-        }
-    }
-
-    @Override
-    public void refreshDevice() {
-        dataTransService.refreshUnit();
-
-        if (dataTransService.isAvailable()) {
-            logger.debug("refreshDevice : {}, {}", dataTransService.getManagementPointType(),
-                    dataTransService.getUnitName());
-            updateStatus(ThingStatus.ONLINE);
-            getThing().setProperty(PROPERTY_GW_NAME, dataTransService.getUnitName());
-
-            updateState(CHANNEL_GW_DAYLIGHTSAVINGENABLED, getDaylightSavingTimeEnabled());
-            updateState(CHANNEL_GW_FIRMWAREVERSION, getFirmwareVerion());
-            updateState(CHANNEL_GW_IS_FIRMWAREUPDATE_SUPPORTED, getIsFirmwareUpdateSupported());
-            updateState(CHANNEL_GW_IS_IN_ERROR_STATE, getIsInErrorState());
-            updateState(CHANNEL_GW_LED_ENABLED, getIsLedEnabled());
-            updateState(CHANNEL_GW_REGION_CODE, getRegionCode());
-            updateState(CHANNEL_GW_SERIAL_NUMBER, getSerialNumber());
-            updateState(CHANNEL_GW_SSID, getSsid());
-            updateState(CHANNEL_GW_TIME_ZONE, getTimeZone());
-            updateState(CHANNEL_GW_WIFICONNENTION_SSID, getWifiConnectionSsid());
-            updateState(CHANNEL_GW_WIFICONNENTION_STRENGTH, getWifiConnectionStrength());
-            updateState(CHANNEL_GW_IP_ADDRESS, getIpAddress());
-            updateState(CHANNEL_GW_MODEL_INFO, getModelInfo());
-            updateState(CHANNEL_GW_MAC_ADDRESS, getMacAddress());
-
-        } else {
-            updateStatus(ThingStatus.UNKNOWN, ThingStatusDetail.CONFIGURATION_ERROR, "@text/unknown.unitid-not-exists");
-        }
-    }
-
-    private State getDaylightSavingTimeEnabled() {
-        return TypeHandler.onOffType(this.dataTransService.getDaylightSavingTimeEnabled());
-    }
-
-    private State getFirmwareVerion() {
-        return TypeHandler.stringType(this.dataTransService.getFirmwareVerion());
-    }
-
-    private State getIsFirmwareUpdateSupported() {
-        return TypeHandler.onOffType(this.dataTransService.getIsFirmwareUpdateSupported());
-    }
-
-    private State getIsInErrorState() {
-        return TypeHandler.onOffType(this.dataTransService.getIsInErrorState());
-    }
-
-    private State getIsLedEnabled() {
-        return TypeHandler.onOffType(this.dataTransService.getIsLedEnabled());
-    }
-
-    private State getRegionCode() {
-        return TypeHandler.stringType(this.dataTransService.getRegionCode());
-    }
-
-    private State getSerialNumber() {
-        return TypeHandler.stringType(this.dataTransService.getSerialNumber());
-    }
-
-    private State getSsid() {
-        return TypeHandler.stringType(this.dataTransService.getSsid());
-    }
-
-    private State getTimeZone() {
-        return TypeHandler.stringType(this.dataTransService.getTimeZone());
-    }
-
-    private State getWifiConnectionSsid() {
-        return TypeHandler.stringType(this.dataTransService.getWifiConectionSSid());
-    }
-
-    private State getWifiConnectionStrength() {
-        return TypeHandler.decimalType(this.dataTransService.getWifiConectionStrength());
-    }
-
-    private State getModelInfo() {
-        return TypeHandler.stringType(this.dataTransService.getModelInfo());
-    }
-
-    private State getIpAddress() {
-        return TypeHandler.stringType(this.dataTransService.getIpAddress());
-    }
-
-    private State getMacAddress() {
-        return TypeHandler.stringType(this.dataTransService.getMacAddress());
+    protected void readStates(DataTransportService data, BiConsumer<String, State> consumer) {
+        consumer.accept(CHANNEL_GW_DAYLIGHTSAVINGENABLED, onOffType(data.getDaylightSavingTimeEnabled()));
+        consumer.accept(CHANNEL_GW_IS_IN_ERROR_STATE, onOffType(data.getIsInErrorState()));
+        consumer.accept(CHANNEL_GW_LED_ENABLED, onOffType(data.getIsLedEnabled()));
+        consumer.accept(CHANNEL_GW_WIFI_CONNECTION_STRENGTH,
+                quantityType(data.getWifiConnectionStrength(), Units.DECIBEL_MILLIWATTS));
     }
 }

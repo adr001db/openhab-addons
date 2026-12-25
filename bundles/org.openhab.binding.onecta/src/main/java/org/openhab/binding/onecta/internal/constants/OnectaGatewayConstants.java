@@ -22,20 +22,16 @@ import org.eclipse.jdt.annotation.NonNullByDefault;
  */
 @NonNullByDefault
 public class OnectaGatewayConstants {
-    public static final String PROPERTY_GW_NAME = "name";
+    // List of all properties that are not defined by the core
+    public static final String PROPERTY_GW_IP_ADDRESS = "ipAddress";
+    public static final String PROPERTY_GW_SSID = "ssid";
+    public static final String PROPERTY_GW_WIFI_CONNECTION_SSID = "wifiConnectionSsid";
+    public static final String PROPERTY_GW_REGION_CODE = "regionCode";
+    public static final String PROPERTY_GW_TIME_ZONE = "timeZone";
+
     // List of all Channel ids
     public static final String CHANNEL_GW_DAYLIGHTSAVINGENABLED = "basic#daylight-savingtime-enabled";
-    public static final String CHANNEL_GW_FIRMWAREVERSION = "basic#firmware-version";
-    public static final String CHANNEL_GW_IS_FIRMWAREUPDATE_SUPPORTED = "basic#is-firmware-update-supported";
     public static final String CHANNEL_GW_IS_IN_ERROR_STATE = "basic#is-in-error-state";
-    public static final String CHANNEL_GW_REGION_CODE = "basic#region-code";
     public static final String CHANNEL_GW_LED_ENABLED = "basic#led-enabled";
-    public static final String CHANNEL_GW_SERIAL_NUMBER = "basic#serial-number";
-    public static final String CHANNEL_GW_SSID = "basic#ssid";
-    public static final String CHANNEL_GW_TIME_ZONE = "basic#timezone";
-    public static final String CHANNEL_GW_WIFICONNENTION_SSID = "basic#wifi-connection-ssid";
-    public static final String CHANNEL_GW_WIFICONNENTION_STRENGTH = "basic#wifi-connection-strength";
-    public static final String CHANNEL_GW_MODEL_INFO = "basic#model-info";
-    public static final String CHANNEL_GW_IP_ADDRESS = "basic#ip-address";
-    public static final String CHANNEL_GW_MAC_ADDRESS = "basic#mac-address";
+    public static final String CHANNEL_GW_WIFI_CONNECTION_STRENGTH = "basic#wifi-connection-strength";
 }

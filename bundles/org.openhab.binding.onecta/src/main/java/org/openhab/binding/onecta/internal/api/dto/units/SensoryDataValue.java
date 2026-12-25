@@ -12,49 +12,33 @@
  */
 package org.openhab.binding.onecta.internal.api.dto.units;
 
-import org.openhab.binding.onecta.internal.api.Enums;
-
 /**
  * @author Alexander Drent - Initial contribution
  */
 public class SensoryDataValue {
-    private IconID roomTemperature;
-    private IconID roomHumidity;
-    private IconID outdoorTemperature;
-    private IconID leavingWaterTemperature;
-    private IconID tankTemperature;
+    private NumericValue roomTemperature;
+    private NumericValue roomHumidity;
+    private NumericValue outdoorTemperature;
+    private NumericValue leavingWaterTemperature;
+    private NumericValue tankTemperature;
 
-    public IconID getRoomTemperature() {
+    public NumericValue getRoomTemperature() {
         return roomTemperature;
     }
 
-    public IconID getRoomHumidity() {
+    public NumericValue getRoomHumidity() {
         return roomHumidity;
     }
 
-    public IconID getOutdoorTemperature() {
+    public NumericValue getOutdoorTemperature() {
         return outdoorTemperature;
     }
 
-    public IconID getLeavingWaterTemperature() {
+    public NumericValue getLeavingWaterTemperature() {
         return leavingWaterTemperature;
     }
 
-    public IconID getTankTemperature() {
+    public NumericValue getTankTemperature() {
         return tankTemperature;
-    }
-
-    public IconID getSensorData(Enums.SensorData sensorData) {
-
-        if (sensorData.equals(Enums.SensorData.ROOMTEMP)) {
-            return this.roomTemperature;
-        } else if (sensorData.equals(Enums.SensorData.ROOMHUMINITY)) {
-            return this.roomHumidity;
-        } else if (sensorData.equals(Enums.SensorData.OUTDOORTEMP)) {
-            return this.outdoorTemperature;
-        } else if (sensorData.equals(Enums.SensorData.LEAVINGWATERTEMP)) {
-            return this.leavingWaterTemperature;
-        } else
-            return null;
     }
 }

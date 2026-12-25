@@ -12,9 +12,9 @@
  */
 package org.openhab.binding.onecta.internal.api.dto.units;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
-import java.util.UUID;
 
 import org.openhab.binding.onecta.internal.api.Enums;
 
@@ -26,45 +26,32 @@ import com.google.gson.annotations.SerializedName;
 public class Unit {
     @SerializedName("_id")
     private String id;
-    @SerializedName("id")
-    private UUID initID;
-    private String type;
-    private String deviceModel;
-    private GatwaySubValueBoolean IsCloudConnectionUp;
     private List<ManagementPoint> managementPoints;
-    private String embeddedId;
     private String timestamp;
+    private GatewaySubValueBoolean isCloudConnectionUp;
+    private final transient Instant receivedAt = Instant.now();
 
     public String getId() {
         return id;
-    }
-
-    public UUID getInitID() {
-        return initID;
-    }
-
-    public String getType() {
-        return type;
-    }
-
-    public String getDeviceModel() {
-        return deviceModel;
-    }
-
-    public GatwaySubValueBoolean getIsCloudConnectionUp() {
-        return IsCloudConnectionUp;
     }
 
     public List<ManagementPoint> getManagementPoints() {
         return managementPoints == null ? List.of() : managementPoints;
     }
 
-    public String getEmbeddedId() {
-        return embeddedId;
+    public GatewaySubValueBoolean getIsCloudConnectionUp() {
+        return isCloudConnectionUp;
     }
 
     public String getTimestamp() {
         return timestamp;
+    }
+
+    /**
+     * @return the time at which this data was received from Onecta
+     */
+    public Instant getReceivedAt() {
+        return receivedAt;
     }
 
     /**

@@ -10,28 +10,32 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-package org.openhab.binding.onecta.internal.api.dto.commands;
-
-import org.openhab.binding.onecta.internal.api.Enums;
+package org.openhab.binding.onecta.internal.api.dto.units;
 
 import com.google.gson.annotations.SerializedName;
 
 /**
+ * The energy consumption of heating or cooling in several resolutions.
+ *
  * @author Alexander Drent - Initial contribution
  */
-public class CommandOnOf {
-    @SerializedName("value")
-    public String value;
+public class Consumption {
+    @SerializedName("d")
+    private Float[] day;
+    @SerializedName("w")
+    private Float[] week;
+    @SerializedName("m")
+    private Float[] month;
 
-    @SerializedName("path")
-    public String path;
-
-    public CommandOnOf(Enums.OnOff value) {
-        this.value = value.getValue();
+    public Float[] getDay() {
+        return day;
     }
 
-    public CommandOnOf(Enums.OnOff value, String path) {
-        this.value = value.getValue();
-        this.path = path;
+    public Float[] getWeek() {
+        return week;
+    }
+
+    public Float[] getMonth() {
+        return month;
     }
 }

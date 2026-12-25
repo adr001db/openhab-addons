@@ -18,43 +18,36 @@ package org.openhab.binding.onecta.internal.api.dto.units;
 public class ManagementPoint {
     private String embeddedId;
     private String managementPointType;
-    private String managementPointSubType;
-    private String managementPointCategory;
-    private GatwaySubValueBoolean daylightSavingTimeEnabled;
-    private GatwaySubValueString errorCode;
-    private GatwaySubValueString firmwareVersion;
-    private GatwaySubValueBoolean isFirmwareUpdateSupported;
-    private GatwaySubValueBoolean isInErrorState;
-    private GatwaySubValueBoolean ledEnabled;
-    private GatwaySubValueString ipAddress;
-    private GatwaySubValueString macAddress;
-    private GatwaySubValueString modelInfo;
-    private GatwaySubValueString regionCode;
-    private GatwaySubValueString serialNumber;
-    private GatwaySubValueString ssid;
-    private GatwaySubValueString timeZone;
-    private GatwaySubValueString wifiConnectionSSID;
-    private GatwaySubValueInteger wifiConnectionStrength;
+    private GatewaySubValueBoolean daylightSavingTimeEnabled;
+    private GatewaySubValueString errorCode;
+    private GatewaySubValueString firmwareVersion;
+    private GatewaySubValueBoolean isInErrorState;
+    private GatewaySubValueBoolean ledEnabled;
+    private GatewaySubValueString ipAddress;
+    private GatewaySubValueString macAddress;
+    private GatewaySubValueString modelInfo;
+    private GatewaySubValueString regionCode;
+    private GatewaySubValueString serialNumber;
+    private GatewaySubValueString ssid;
+    private GatewaySubValueString timeZone;
+    private GatewaySubValueString wifiConnectionSSID;
+    private GatewaySubValueInteger wifiConnectionStrength;
     private ConsumptionData consumptionData;
-    private DemandControl demandControl;
-    private GatwaySubValueString econoMode;
+    private GatewaySubValueString econoMode;
     private FanControl fanControl;
     private HolidayMode holidayMode;
-    private GatwaySubValueBoolean isHolidayModeActive;
-    private GatwaySubValueBoolean isInEmergencyState;
-    private GatwaySubValueString heatupMode;
-    private GatwaySubValueString setpointMode;
-    private GatwaySubValueBoolean isInWarningState;
-    private GatwaySubValueBoolean isInInstallerState;
+    private GatewaySubValueBoolean isHolidayModeActive;
+    private GatewaySubValueBoolean isInEmergencyState;
+    private GatewaySubValueString heatupMode;
+    private GatewaySubValueString setpointMode;
+    private GatewaySubValueBoolean isInWarningState;
+    private GatewaySubValueBoolean isInInstallerState;
     private Name name;
-    private GatwaySubValueString onOffMode;
-    private GatwaySubValueString operationMode;
-    private IconID targetTemperature;
-    private GatwaySubValueString outdoorSilentMode;
-    private GatwaySubValueString powerfulMode;
-    private GatwaySubValueBoolean isPowerfulModeActive;
+    private GatewaySubValueString onOffMode;
+    private GatewaySubValueString operationMode;
+    private GatewaySubValueString powerfulMode;
     private SensoryData sensoryData;
-    private GatwaySubValueString streamerMode;
+    private GatewaySubValueString streamerMode;
     private TemperatureControl temperatureControl;
 
     public String getEmbeddedId() {
@@ -65,83 +58,67 @@ public class ManagementPoint {
         return managementPointType;
     }
 
-    public String getManagementPointSubType() {
-        return managementPointSubType;
-    }
-
-    public String getManagementPointCategory() {
-        return managementPointCategory;
-    }
-
-    public GatwaySubValueBoolean getDaylightSavingTimeEnabled() {
+    public GatewaySubValueBoolean getDaylightSavingTimeEnabled() {
         return daylightSavingTimeEnabled;
     }
 
-    public GatwaySubValueString getErrorCode() {
+    public GatewaySubValueString getErrorCode() {
         return errorCode;
     }
 
-    public GatwaySubValueString getFirmwareVersion() {
+    public GatewaySubValueString getFirmwareVersion() {
         return firmwareVersion;
     }
 
-    public GatwaySubValueBoolean getIsFirmwareUpdateSupported() {
-        return isFirmwareUpdateSupported;
-    }
-
-    public GatwaySubValueBoolean getIsInErrorState() {
+    public GatewaySubValueBoolean getIsInErrorState() {
         return isInErrorState;
     }
 
-    public GatwaySubValueBoolean getisInWarningState() {
-        return isInWarningState;
-    }
-
-    public GatwaySubValueBoolean getIsInInstallerState() {
+    public GatewaySubValueBoolean getIsInInstallerState() {
         return isInInstallerState;
     }
 
-    public GatwaySubValueBoolean getIsInWarningState() {
+    public GatewaySubValueBoolean getIsInWarningState() {
         return isInWarningState;
     }
 
-    public GatwaySubValueBoolean getIsLedEnabled() {
+    public GatewaySubValueBoolean getIsLedEnabled() {
         return ledEnabled;
     }
 
-    public GatwaySubValueString getIpAddress() {
+    public GatewaySubValueString getIpAddress() {
         return ipAddress;
     }
 
-    public GatwaySubValueString getMacAddress() {
+    public GatewaySubValueString getMacAddress() {
         return macAddress;
     }
 
-    public GatwaySubValueString getModelInfo() {
+    public GatewaySubValueString getModelInfo() {
         return modelInfo;
     }
 
-    public GatwaySubValueString getRegionCode() {
+    public GatewaySubValueString getRegionCode() {
         return regionCode;
     }
 
-    public GatwaySubValueString getSerialNumber() {
+    public GatewaySubValueString getSerialNumber() {
         return serialNumber;
     }
 
-    public GatwaySubValueString getSsid() {
+    public GatewaySubValueString getSsid() {
         return ssid;
     }
 
-    public GatwaySubValueString getTimeZone() {
+    public GatewaySubValueString getTimeZone() {
         return timeZone;
     }
 
-    public GatwaySubValueString getWifiConnectionSSID() {
+    public GatewaySubValueString getWifiConnectionSSID() {
         return wifiConnectionSSID;
     }
 
-    public GatwaySubValueInteger getWifiConnectionStrength() {
+    public GatewaySubValueInteger getWifiConnectionStrength() {
         return wifiConnectionStrength;
     }
 
@@ -149,19 +126,15 @@ public class ManagementPoint {
         return consumptionData;
     }
 
-    public DemandControl getDemandControl() {
-        return demandControl;
-    }
-
     public HolidayMode getHolidayMode() {
         return holidayMode;
     }
 
-    public GatwaySubValueBoolean getisHolidayModeActive() {
+    public GatewaySubValueBoolean getisHolidayModeActive() {
         return isHolidayModeActive;
     }
 
-    public GatwaySubValueBoolean getIsInEmergencyState() {
+    public GatewaySubValueBoolean getIsInEmergencyState() {
         return isInEmergencyState;
     }
 
@@ -173,39 +146,31 @@ public class ManagementPoint {
         return name != null ? name.getValue() : "";
     }
 
-    public GatwaySubValueString getOnOffMode() {
+    public GatewaySubValueString getOnOffMode() {
         return onOffMode;
     }
 
-    public GatwaySubValueString getOperationMode() {
+    public GatewaySubValueString getOperationMode() {
         return operationMode;
     }
 
-    public GatwaySubValueString getHeatupMode() {
+    public GatewaySubValueString getHeatupMode() {
         return heatupMode;
     }
 
-    public GatwaySubValueString getSetpointMode() {
+    public GatewaySubValueString getSetpointMode() {
         return setpointMode;
     }
 
-    public GatwaySubValueString getOutdoorSilentMode() {
-        return outdoorSilentMode;
-    }
-
-    public GatwaySubValueString getPowerfulMode() {
+    public GatewaySubValueString getPowerfulMode() {
         return powerfulMode;
-    }
-
-    public GatwaySubValueBoolean getIsPowerfulModeActive() {
-        return isPowerfulModeActive;
     }
 
     public SensoryData getSensoryData() {
         return sensoryData;
     }
 
-    public GatwaySubValueString getStreamerMode() {
+    public GatewaySubValueString getStreamerMode() {
         return streamerMode;
     }
 
@@ -217,7 +182,7 @@ public class ManagementPoint {
         return fanControl;
     }
 
-    public GatwaySubValueString getEconoMode() {
+    public GatewaySubValueString getEconoMode() {
         return econoMode;
     }
 }

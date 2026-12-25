@@ -14,11 +14,15 @@ package org.openhab.binding.onecta.internal.api;
 
 import static org.openhab.binding.onecta.internal.api.OnectaProperties.*;
 
+import java.time.Duration;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Consumer;
+import java.util.function.LongSupplier;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
@@ -30,10 +34,10 @@ import org.eclipse.jetty.client.StringRequestContent;
 import org.eclipse.jetty.http.HttpHeader;
 import org.eclipse.jetty.http.HttpMethod;
 import org.eclipse.jetty.http.HttpStatus;
-import org.openhab.binding.onecta.internal.api.dto.commands.CommandOnOf;
-import org.openhab.binding.onecta.internal.api.dto.commands.CommandTrueFalse;
+import org.openhab.binding.onecta.internal.api.dto.commands.CommandOnOff;
 import org.openhab.binding.onecta.internal.api.dto.units.Unit;
 import org.openhab.binding.onecta.internal.api.dto.units.Units;
+import org.openhab.binding.onecta.internal.exception.DaikinCommandRejectedException;
 import org.openhab.binding.onecta.internal.exception.DaikinCommunicationDataException;
 import org.openhab.binding.onecta.internal.exception.DaikinCommunicationException;
 import org.openhab.binding.onecta.internal.exception.DaikinCommunicationForbiddenException;
@@ -57,19 +61,22 @@ import jakarta.ws.rs.core.MediaType;
 @NonNullByDefault
 public class OnectaConnectionClient {
 
-    private static final Logger logger = LoggerFactory.getLogger(OnectaConnectionClient.class);
-    private static final String HTTPHEADER_X_API_KEY = "x-api-key";
     private static final String HTTPHEADER_BEARER = "Bearer %s";
-    private static final String USER_AGENT_VALUE = "Daikin/1.6.1.4681 CFNetwork/1209 Darwin/20.2.0";
-    private static final String HTTPHEADER_X_API_KEY_VALUE = "xw6gvOtBHq5b1pyceadRp6rujSNSZdjx2AqT03iC";
-    private static final long REQUEST_TIMEOUT = 60; // seconds
+    private static final long REQUEST_TIMEOUT = 20; // seconds
     private static final int MAX_ERROR_BODY_LENGTH = 200;
     private static final Gson GSON = new Gson();
 
+    private final Logger logger = LoggerFactory.getLogger(OnectaConnectionClient.class);
+
     private volatile Units units = new Units(List.of());
+    // guards the replacement of the units, so that no accepted change gets lost
+    private final Object unitsLock = new Object();
+    private final Object pollLock = new Object();
+    private final AcceptedChanges acceptedChanges = new AcceptedChanges();
     private final HttpClient httpClient;
     private final OAuthTokenRefresher tokenRefresher;
     private final String serviceHandle;
+    private final LongSupplier nanoTime;
 
     /**
      * Creates a new {@link OnectaConnectionClient}.
@@ -79,9 +86,15 @@ public class OnectaConnectionClient {
      * @param serviceHandle OAuth service handle of the account this client is connected to.
      */
     public OnectaConnectionClient(HttpClient httpClient, OAuthTokenRefresher tokenRefresher, String serviceHandle) {
+        this(httpClient, tokenRefresher, serviceHandle, System::nanoTime);
+    }
+
+    OnectaConnectionClient(HttpClient httpClient, OAuthTokenRefresher tokenRefresher, String serviceHandle,
+            LongSupplier nanoTime) {
         this.httpClient = httpClient;
         this.tokenRefresher = tokenRefresher;
         this.serviceHandle = serviceHandle;
+        this.nanoTime = nanoTime;
     }
 
     public Units getUnits() {
@@ -95,16 +108,46 @@ public class OnectaConnectionClient {
         tokenRefresher.removeTokensFromStorage(serviceHandle);
     }
 
+    /**
+     * Polls the units. Successive polls do not overtake each other, e.g. if the account is paired during a poll.
+     */
     public void refreshUnitsData() throws DaikinCommunicationException {
+        synchronized (pollLock) {
+            pollUnits();
+        }
+    }
+
+    private void pollUnits() throws DaikinCommunicationException {
+        long polledAt = nanoTime.getAsLong();
         String responseBody = send(HttpMethod.GET, getBaseUrl(""), null);
         try {
             Unit[] receivedUnits = GSON.fromJson(responseBody, Unit[].class);
             if (receivedUnits == null) {
                 throw new DaikinCommunicationDataException("Empty response from Onecta received");
             }
-            units = new Units(List.of(receivedUnits));
+            Units polledUnits = new Units(Arrays.asList(receivedUnits));
+            synchronized (unitsLock) {
+                acceptedChanges.applyTo(polledUnits, polledAt);
+                units = polledUnits;
+            }
         } catch (JsonSyntaxException e) {
             throw new DaikinCommunicationDataException("Invalid JSON response from Onecta received", e);
+        }
+    }
+
+    /**
+     * Takes over the result of a successful command, because the units are only polled every few minutes.
+     *
+     * @param settlingTime the time in which polled data may still contain the former value
+     * @param change writes the new value to the data of the unit
+     */
+    public void applyAcceptedChange(String unitId, Duration settlingTime, Consumer<Unit> change) {
+        synchronized (unitsLock) {
+            acceptedChanges.add(unitId, nanoTime.getAsLong(), settlingTime, change);
+            Unit unit = units.findById(unitId);
+            if (unit != null) {
+                change.accept(unit);
+            }
         }
     }
 
@@ -126,20 +169,22 @@ public class OnectaConnectionClient {
                 throw new DaikinCommunicationForbiddenException("Onecta rejected the refreshed access token");
             }
         }
-        if (!HttpStatus.isSuccess(response.status())) {
-            throw new DaikinCommunicationException("Onecta responded with HTTP status %d: %s"
-                    .formatted(response.status(), abbreviate(response.body())));
+        if (HttpStatus.isSuccess(response.status())) {
+            return response.body();
         }
-        return response.body();
+        String message = "Onecta responded with HTTP status %d: %s".formatted(response.status(),
+                abbreviate(response.body()));
+        if (method == HttpMethod.PATCH && HttpStatus.isClientError(response.status())) {
+            throw new DaikinCommandRejectedException(message);
+        }
+        throw new DaikinCommunicationException(message);
     }
 
     private Response sendOnce(HttpMethod method, String url, @Nullable String body)
             throws DaikinCommunicationException {
         String token = getToken();
         Request request = httpClient.newRequest(url).method(method)
-                .headers(headers -> headers.put(HttpHeader.AUTHORIZATION, String.format(HTTPHEADER_BEARER, token))
-                        .put(HttpHeader.USER_AGENT, USER_AGENT_VALUE)
-                        .put(HTTPHEADER_X_API_KEY, HTTPHEADER_X_API_KEY_VALUE))
+                .headers(headers -> headers.put(HttpHeader.AUTHORIZATION, String.format(HTTPHEADER_BEARER, token)))
                 .timeout(REQUEST_TIMEOUT, TimeUnit.SECONDS);
         if (body != null) {
             request.body(new StringRequestContent(MediaType.APPLICATION_JSON, body));
@@ -191,27 +236,27 @@ public class OnectaConnectionClient {
         return text.length() <= MAX_ERROR_BODY_LENGTH ? text : text.substring(0, MAX_ERROR_BODY_LENGTH) + "...";
     }
 
-    public Unit getUnit(String unitId) {
+    public @Nullable Unit getUnit(String unitId) {
         return units.findById(unitId);
     }
 
     public void setPowerOnOff(String unitId, String embeddedId, Enums.OnOff value) throws DaikinCommunicationException {
         logger.debug("setPowerOnOff : {}, {}, {}", unitId, embeddedId, value);
-        CommandOnOf commandOnOf = new CommandOnOf(value);
-        sendCommand(getUrlOnOff(unitId, embeddedId), commandOnOf);
+        CommandOnOff commandOnOff = new CommandOnOff(value);
+        sendCommand(getUrlOnOff(unitId, embeddedId), commandOnOff);
     }
 
     public void setPowerfulModeOnOff(String unitId, String embeddedId, Enums.OnOff value)
             throws DaikinCommunicationException {
         logger.debug("setPowerfulModeOnOff : {}, {}, {}", unitId, embeddedId, value);
-        CommandOnOf commandOnOf = new CommandOnOf(value);
-        sendCommand(getUrlPowerfulModeOnOff(unitId, embeddedId), commandOnOf);
+        CommandOnOff commandOnOff = new CommandOnOff(value);
+        sendCommand(getUrlPowerfulModeOnOff(unitId, embeddedId), commandOnOff);
     }
 
     public void setEconoMode(String unitId, String embeddedId, Enums.OnOff value) throws DaikinCommunicationException {
         logger.debug("setEconoMode: {}, {}, {}", unitId, embeddedId, value);
-        CommandOnOf commandOnOf = new CommandOnOf(value);
-        sendCommand(getEconoMode(unitId, embeddedId), commandOnOf);
+        CommandOnOff commandOnOff = new CommandOnOff(value);
+        sendCommand(getEconoMode(unitId, embeddedId), commandOnOff);
     }
 
     public void setCurrentOperationMode(String unitId, String embeddedId, Enums.OperationMode operationMode)
@@ -233,39 +278,19 @@ public class OnectaConnectionClient {
                 getTemperatureHotWaterControlCommand(value, currentMode));
     }
 
-    public void setFanSpeed(String unitId, String embeddedId, Enums.OperationMode currentMode, Enums.FanSpeed fanspeed)
+    public void setFanMode(String unitId, String embeddedId, Enums.OperationMode currentMode, Enums.FanSpeed fanSpeed)
             throws DaikinCommunicationException {
-        logger.debug("setFanSpeed : {}, {}, {}", unitId, embeddedId, currentMode.getValue());
-        sendCommand(getTFanControlUrl(unitId, embeddedId), getTFanSpeedCurrentCommand(currentMode, fanspeed));
-        if (fanspeed.getValueMode().equals(Enums.FanSpeedMode.FIXED.getValue())) {
-            sendCommand(getTFanControlUrl(unitId, embeddedId), getTFanSpeedFixedCommand(currentMode, fanspeed));
-        }
+        logger.debug("setFanMode : {}, {}, {}, {}", unitId, embeddedId, currentMode, fanSpeed);
+        sendCommand(getTFanControlUrl(unitId, embeddedId), getTFanSpeedCurrentCommand(currentMode, fanSpeed));
     }
 
-    public void setCurrentFanDirection(String unitId, String embeddedId, Enums.OperationMode currentMode,
-            Enums.FanMovement fanMovement) throws DaikinCommunicationException {
-        logger.debug("setCurrentFanDirection : {}, {}, {}", unitId, embeddedId, currentMode.getValue());
-        String url = getTFanControlUrl(unitId, embeddedId);
-        switch (fanMovement) {
-            case STOPPED:
-                sendCommand(url, getTFanDirectionHorCommand(currentMode, Enums.FanMovementHor.STOPPED));
-                sendCommand(url, getTFanDirectionVerCommand(currentMode, Enums.FanMovementVer.STOPPED));
-                break;
-            case VERTICAL:
-                sendCommand(url, getTFanDirectionHorCommand(currentMode, Enums.FanMovementHor.STOPPED));
-                sendCommand(url, getTFanDirectionVerCommand(currentMode, Enums.FanMovementVer.SWING));
-                break;
-            case HORIZONTAL:
-                sendCommand(url, getTFanDirectionHorCommand(currentMode, Enums.FanMovementHor.SWING));
-                sendCommand(url, getTFanDirectionVerCommand(currentMode, Enums.FanMovementVer.STOPPED));
-                break;
-            case VERTICAL_AND_HORIZONTAL:
-                sendCommand(url, getTFanDirectionHorCommand(currentMode, Enums.FanMovementHor.SWING));
-                sendCommand(url, getTFanDirectionVerCommand(currentMode, Enums.FanMovementVer.SWING));
-                break;
-            default:
-                break;
-        }
+    /**
+     * Sets the level that is used while the fan mode is fixed.
+     */
+    public void setFanLevel(String unitId, String embeddedId, Enums.OperationMode currentMode, Enums.FanSpeed fanSpeed)
+            throws DaikinCommunicationException {
+        logger.debug("setFanLevel : {}, {}, {}, {}", unitId, embeddedId, currentMode, fanSpeed);
+        sendCommand(getTFanControlUrl(unitId, embeddedId), getTFanSpeedFixedCommand(currentMode, fanSpeed));
     }
 
     public void setCurrentFanDirectionHor(String unitId, String embeddedId, Enums.OperationMode currentMode,
@@ -285,27 +310,20 @@ public class OnectaConnectionClient {
     public void setStreamerMode(String unitId, String embeddedId, Enums.OnOff value)
             throws DaikinCommunicationException {
         logger.debug("setStreamerMode: {}, {}, {}", unitId, embeddedId, value);
-        CommandOnOf commandOnOf = new CommandOnOf(value);
-        sendCommand(getStreamerMode(unitId, embeddedId), commandOnOf);
-    }
-
-    public void setHolidayMode(String unitId, String embeddedId, Enums.OnOff value)
-            throws DaikinCommunicationException {
-        logger.debug("setHolidayMode: {}, {}, {}", unitId, embeddedId, value);
-        CommandTrueFalse commandTrueFalse = new CommandTrueFalse(value);
-        sendCommand(getHolidayMode(unitId, embeddedId), commandTrueFalse);
+        CommandOnOff commandOnOff = new CommandOnOff(value);
+        sendCommand(getStreamerMode(unitId, embeddedId), commandOnOff);
     }
 
     public void setSetpointLeavingWaterOffset(String unitId, String embeddedId, Enums.OperationMode operationMode,
-            Float value) throws DaikinCommunicationException {
-        logger.debug("setRefreshToken: {}, {}, {}. {}", unitId, embeddedId, operationMode, value);
+            float value) throws DaikinCommunicationException {
+        logger.debug("setSetpointLeavingWaterOffset: {}, {}, {}, {}", unitId, embeddedId, operationMode, value);
         sendCommand(getTemperatureControlUrl(unitId, embeddedId),
                 getSetpointLeavingWaterOffsetCommand(value, operationMode));
     }
 
     public void setSetpointLeavingWaterTemperature(String unitId, String embeddedId, Enums.OperationMode operationMode,
-            Float value) throws DaikinCommunicationException {
-        logger.debug("setRefreshToken: {}, {}, {}, {}", unitId, embeddedId, operationMode, value);
+            float value) throws DaikinCommunicationException {
+        logger.debug("setSetpointLeavingWaterTemperature: {}, {}, {}, {}", unitId, embeddedId, operationMode, value);
         sendCommand(getTemperatureControlUrl(unitId, embeddedId),
                 getSetpointLeavingWaterTemperatureCommand(value, operationMode));
     }

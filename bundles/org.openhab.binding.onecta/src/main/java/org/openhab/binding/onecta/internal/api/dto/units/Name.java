@@ -17,15 +17,10 @@ package org.openhab.binding.onecta.internal.api.dto.units;
  */
 public class Name {
     private boolean settable;
-    private Integer maxLength;
     private String value;
 
     public boolean isSettable() {
         return settable;
-    }
-
-    public Integer getMaxLength() {
-        return maxLength;
     }
 
     public String getValue() {

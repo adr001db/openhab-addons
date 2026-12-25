@@ -12,202 +12,83 @@
  */
 package org.openhab.binding.onecta.internal.handler;
 
-import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
-import static org.openhab.binding.onecta.internal.constants.OnectaBridgeConstants.THING_TYPE_BRIDGE;
+import static org.openhab.binding.onecta.internal.constants.OnectaBridgeConstants.*;
 import static org.openhab.binding.onecta.internal.constants.OnectaGatewayConstants.*;
 
-import java.lang.reflect.Field;
 import java.util.Map;
-import java.util.Objects;
 
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
+import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.openhab.binding.onecta.internal.api.OnectaConnectionClient;
-import org.openhab.binding.onecta.internal.api.dto.units.Unit;
-import org.openhab.binding.onecta.internal.service.DataTransportService;
-import org.openhab.core.config.core.Configuration;
-import org.openhab.core.library.types.DecimalType;
 import org.openhab.core.library.types.OnOffType;
-import org.openhab.core.library.types.StringType;
-import org.openhab.core.thing.Bridge;
-import org.openhab.core.thing.ChannelUID;
+import org.openhab.core.library.types.QuantityType;
 import org.openhab.core.thing.Thing;
 import org.openhab.core.thing.ThingStatus;
-import org.openhab.core.thing.ThingUID;
-import org.openhab.core.thing.binding.ThingHandlerCallback;
 import org.openhab.core.types.UnDefType;
 
-import com.google.gson.Gson;
-
 /**
+ * Tests for {@link OnectaGatewayHandler}.
  *
  * @author Alexander Drent - Initial contribution
- *
+ * @author Christian Schreiner - Test with the responses of Onecta
  */
-@ExtendWith(MockitoExtension.class)
-public class OnectaGatewayHandlerTest {
+@NonNullByDefault
+public class OnectaGatewayHandlerTest extends AbstractHandlerTest {
 
-    private OnectaGatewayHandler handler;
-
-    @Mock
-    private ThingHandlerCallback callbackMock;
-
-    @Mock
-    private Thing thingMock;
-
-    @Mock
-    private DataTransportService dataTransServiceMock;
-
-    @Mock
-    private ChannelUID channelUIDMock;
-
-    @BeforeEach
-    public void setUp() throws NoSuchFieldException, IllegalAccessException {
-        Configuration thingConfiguration = new Configuration();
-        thingConfiguration.setProperties(Map.of("unitID", "ThisIsDummyID", "refreshDelay", "10"));
-        when(thingMock.getConfiguration()).thenReturn(thingConfiguration);
-        handler = new OnectaGatewayHandler(thingMock);
-        handler.setCallback(callbackMock);
-
-        handler.handleCommand(channelUIDMock, OnOffType.ON);
-        // add Mock dataTransServiceMock to handler
-        Field privateDataTransServiceField = OnectaGatewayHandler.class.getDeclaredField("dataTransService");
-        privateDataTransServiceField.setAccessible(true);
-        privateDataTransServiceField.set(handler, dataTransServiceMock);
-
-        lenient().when(thingMock.getUID()).thenReturn(new ThingUID("onecta", "gateway", "bridge"));
-    }
-
-    @AfterEach
-    public void tearDown() {
-        // Free any resources, like open database connections, files etc.
-        handler.dispose();
-    }
-
-    @Test
-    public void initializeShouldCallTheCallback() {
-        // we expect the handler#initialize method to call the callbackMock during execution and
-        // pass it the thingMock and a ThingStatusInfo object containing the ThingStatus of the thingMock.
-        when(dataTransServiceMock.isAvailable()).thenReturn(true);
+    private OnectaGatewayHandler createInitializedHandler(String unitId) {
+        unitReports(readUnit(unitId));
+        OnectaGatewayHandler handler = createHandler(THING_TYPE_GATEWAY, OnectaGatewayHandler::new, unitId);
         handler.initialize();
-        verify(callbackMock).statusUpdated(eq(thingMock), argThat(arg -> arg.getStatus().equals(ThingStatus.ONLINE)));
+        return handler;
     }
 
     @Test
-    public void unitDataIsReadThroughTheBridge() {
-        ThingUID bridgeUid = new ThingUID(THING_TYPE_BRIDGE, "account");
-        Unit unit = Objects.requireNonNull(new Gson().fromJson("""
-                {"_id":"ThisIsDummyID","managementPoints":[{"managementPointType":"gateway"}]}""", Unit.class));
-        OnectaConnectionClient connectionClient = mock(OnectaConnectionClient.class);
-        when(connectionClient.getUnit("ThisIsDummyID")).thenReturn(unit);
-        OnectaBridgeHandler bridgeHandler = mock(OnectaBridgeHandler.class);
-        when(bridgeHandler.getConnectionClient()).thenReturn(connectionClient);
-        Bridge bridge = mock(Bridge.class);
-        when(bridge.getHandler()).thenReturn(bridgeHandler);
-        when(thingMock.getBridgeUID()).thenReturn(bridgeUid);
-        when(callbackMock.getBridge(bridgeUid)).thenReturn(bridge);
+    public void changingDataIsProvidedByChannels() {
+        createInitializedHandler(UNIT_VERTICAL_SWING);
 
-        OnectaGatewayHandler handlerWithBridge = new OnectaGatewayHandler(thingMock);
-        handlerWithBridge.setCallback(callbackMock);
-        handlerWithBridge.initialize();
-
-        verify(callbackMock).statusUpdated(eq(thingMock), argThat(arg -> arg.getStatus() == ThingStatus.ONLINE));
+        assertEquals(ThingStatus.ONLINE, lastStatus());
+        assertEquals(Map.of(CHANNEL_GW_DAYLIGHTSAVINGENABLED, OnOffType.ON, //
+                CHANNEL_GW_IS_IN_ERROR_STATE, OnOffType.OFF, //
+                CHANNEL_GW_LED_ENABLED, OnOffType.ON, //
+                CHANNEL_GW_WIFI_CONNECTION_STRENGTH, new QuantityType<>("-51 dBm")), updatedStates());
     }
 
     @Test
-    public void refreshDeviceOkTest() {
+    public void staticDataIsProvidedByProperties() {
+        createInitializedHandler(UNIT_VERTICAL_SWING);
 
-        when(dataTransServiceMock.isAvailable()).thenReturn(true);
-
-        when(dataTransServiceMock.getDaylightSavingTimeEnabled()).thenReturn(true);
-        when(dataTransServiceMock.getFirmwareVerion()).thenReturn("Version123");
-        when(dataTransServiceMock.getIsFirmwareUpdateSupported()).thenReturn(true);
-        when(dataTransServiceMock.getIsInErrorState()).thenReturn(true);
-        when(dataTransServiceMock.getIsLedEnabled()).thenReturn(true);
-        when(dataTransServiceMock.getRegionCode()).thenReturn("RegionNL");
-        when(dataTransServiceMock.getSerialNumber()).thenReturn("Serial1234");
-        when(dataTransServiceMock.getSsid()).thenReturn("SSID_abcdef");
-        when(dataTransServiceMock.getTimeZone()).thenReturn("Timezone_nl");
-        when(dataTransServiceMock.getWifiConectionSSid()).thenReturn("WifiConection");
-        when(dataTransServiceMock.getWifiConectionStrength()).thenReturn(19);
-
-        handler.refreshDevice();
-
-        verify(callbackMock, times(0)).statusUpdated(eq(thingMock),
-                argThat(arg -> arg.getStatus().equals(ThingStatus.UNKNOWN)));
-
-        verify(callbackMock, times(1)).stateUpdated(
-                new ChannelUID(thingMock.getUID(), CHANNEL_GW_DAYLIGHTSAVINGENABLED), OnOffType.from("ON"));
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_GW_FIRMWAREVERSION),
-                new StringType("Version123"));
-        verify(callbackMock, times(1)).stateUpdated(
-                new ChannelUID(thingMock.getUID(), CHANNEL_GW_IS_FIRMWAREUPDATE_SUPPORTED), OnOffType.from("ON"));
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_GW_IS_IN_ERROR_STATE),
-                OnOffType.from("ON"));
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_GW_LED_ENABLED),
-                OnOffType.from("ON"));
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_GW_REGION_CODE),
-                new StringType("RegionNL"));
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_GW_SERIAL_NUMBER),
-                new StringType("Serial1234"));
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_GW_SSID),
-                new StringType("SSID_abcdef"));
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_GW_TIME_ZONE),
-                new StringType("Timezone_nl"));
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_GW_WIFICONNENTION_SSID),
-                new StringType("WifiConection"));
-        verify(callbackMock, times(1)).stateUpdated(
-                new ChannelUID(thingMock.getUID(), CHANNEL_GW_WIFICONNENTION_STRENGTH), new DecimalType(19));
+        Map<String, String> properties = thing.getProperties();
+        assertEquals("BRP069C4x", properties.get(Thing.PROPERTY_MODEL_ID));
+        assertEquals("0000000001234567", properties.get(Thing.PROPERTY_SERIAL_NUMBER));
+        assertEquals("1_24_0", properties.get(Thing.PROPERTY_FIRMWARE_VERSION));
+        assertEquals("11:22:33:44:55:66", properties.get(Thing.PROPERTY_MAC_ADDRESS));
+        assertEquals("192.168.0.47", properties.get(PROPERTY_GW_IP_ADDRESS));
+        assertEquals("DaikinAP33905", properties.get(PROPERTY_GW_SSID));
+        assertEquals("HomeWifi", properties.get(PROPERTY_GW_WIFI_CONNECTION_SSID));
+        assertEquals("eu", properties.get(PROPERTY_GW_REGION_CODE));
+        assertEquals("Europe/Amsterdam", properties.get(PROPERTY_GW_TIME_ZONE));
     }
 
     @Test
-    public void refreshDeviceUndefTest() {
-        when(dataTransServiceMock.isAvailable()).thenReturn(true);
+    public void missingDataIsUndefinedOrLeftOut() {
+        createInitializedHandler(UNIT_HEAT_PUMP);
 
-        when(dataTransServiceMock.getDaylightSavingTimeEnabled()).thenReturn(null);
-        when(dataTransServiceMock.getFirmwareVerion()).thenReturn(null);
-        when(dataTransServiceMock.getIsFirmwareUpdateSupported()).thenReturn(null);
-        when(dataTransServiceMock.getIsInErrorState()).thenReturn(null);
-        when(dataTransServiceMock.getIsLedEnabled()).thenReturn(null);
-        when(dataTransServiceMock.getRegionCode()).thenReturn(null);
-        when(dataTransServiceMock.getSerialNumber()).thenReturn(null);
-        when(dataTransServiceMock.getSsid()).thenReturn(null);
-        when(dataTransServiceMock.getTimeZone()).thenReturn(null);
-        when(dataTransServiceMock.getWifiConectionSSid()).thenReturn(null);
-        when(dataTransServiceMock.getWifiConectionStrength()).thenReturn(null);
+        assertEquals(ThingStatus.ONLINE, lastStatus());
+        assertEquals(UnDefType.UNDEF, updatedStates().get(CHANNEL_GW_WIFI_CONNECTION_STRENGTH));
+        assertFalse(thing.getProperties().containsKey(PROPERTY_GW_SSID));
+        assertEquals("BRP069A61", thing.getProperties().get(Thing.PROPERTY_MODEL_ID));
+    }
 
-        handler.refreshDevice();
+    @Test
+    public void commandsAreNotSent() {
+        OnectaGatewayHandler handler = createInitializedHandler(UNIT_VERTICAL_SWING);
+        clearInvocations(callback, connectionClient);
 
-        verify(callbackMock, times(0)).statusUpdated(eq(thingMock),
-                argThat(arg -> arg.getStatus().equals(ThingStatus.UNKNOWN)));
+        sendCommand(handler, CHANNEL_GW_LED_ENABLED, OnOffType.OFF);
 
-        verify(callbackMock, times(1))
-                .stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_GW_DAYLIGHTSAVINGENABLED), UnDefType.UNDEF);
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_GW_FIRMWAREVERSION),
-                UnDefType.UNDEF);
-        verify(callbackMock, times(1)).stateUpdated(
-                new ChannelUID(thingMock.getUID(), CHANNEL_GW_IS_FIRMWAREUPDATE_SUPPORTED), UnDefType.UNDEF);
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_GW_IS_IN_ERROR_STATE),
-                UnDefType.UNDEF);
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_GW_LED_ENABLED),
-                UnDefType.UNDEF);
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_GW_REGION_CODE),
-                UnDefType.UNDEF);
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_GW_SERIAL_NUMBER),
-                UnDefType.UNDEF);
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_GW_SSID),
-                UnDefType.UNDEF);
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_GW_TIME_ZONE),
-                UnDefType.UNDEF);
-        verify(callbackMock, times(1)).stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_GW_WIFICONNENTION_SSID),
-                UnDefType.UNDEF);
-        verify(callbackMock, times(1))
-                .stateUpdated(new ChannelUID(thingMock.getUID(), CHANNEL_GW_WIFICONNENTION_STRENGTH), UnDefType.UNDEF);
+        verifyNoInteractions(connectionClient);
+        assertEquals(OnOffType.ON, updatedStates().get(CHANNEL_GW_LED_ENABLED));
+        assertTrue(updatedStatuses().isEmpty(), "the status must not change");
     }
 }

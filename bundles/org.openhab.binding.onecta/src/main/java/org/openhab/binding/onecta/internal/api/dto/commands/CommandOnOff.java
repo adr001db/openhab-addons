@@ -10,25 +10,17 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-package org.openhab.binding.onecta.internal.api.dto.units;
+package org.openhab.binding.onecta.internal.api.dto.commands;
+
+import org.openhab.binding.onecta.internal.api.Enums;
 
 /**
  * @author Alexander Drent - Initial contribution
  */
-public class GatwaySubValueString {
-    private boolean settable;
-    private String value;
-    private String[] values;
+public class CommandOnOff {
+    public String value;
 
-    public boolean isSettable() {
-        return settable;
-    }
-
-    public String getValue() {
-        return value;
-    }
-
-    public String[] getValues() {
-        return values;
+    public CommandOnOff(Enums.OnOff value) {
+        this.value = value.getValue();
     }
 }

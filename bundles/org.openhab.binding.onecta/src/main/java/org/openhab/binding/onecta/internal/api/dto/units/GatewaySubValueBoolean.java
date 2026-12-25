@@ -10,20 +10,20 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  */
-package org.openhab.binding.onecta.internal.api.dto.commands;
-
-import org.openhab.binding.onecta.internal.api.Enums;
-
-import com.google.gson.annotations.SerializedName;
+package org.openhab.binding.onecta.internal.api.dto.units;
 
 /**
  * @author Alexander Drent - Initial contribution
  */
-public class CommandTrueFalse {
-    @SerializedName("value.enabled")
-    public boolean value;
+public class GatewaySubValueBoolean {
+    private boolean settable;
+    private Boolean value;
 
-    public CommandTrueFalse(Enums.OnOff value) {
-        this.value = value.equals(Enums.OnOff.ON);
+    public boolean isSettable() {
+        return settable;
+    }
+
+    public Boolean getValue() {
+        return value;
     }
 }

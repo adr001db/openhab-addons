@@ -18,18 +18,18 @@ import org.openhab.binding.onecta.internal.api.Enums;
  * @author Alexander Drent - Initial contribution
  */
 public class OperationModes {
-    private OpertationMode heating;
-    private OpertationMode cooling;
-    private OpertationMode auto;
+    private OperationModeSettings heating;
+    private OperationModeSettings cooling;
+    private OperationModeSettings auto;
 
-    public OpertationMode getOperationMode(Enums.OperationMode operationMode) {
+    public OperationModeSettings getOperationMode(Enums.OperationMode operationMode) {
         if (Enums.OperationMode.HEAT.equals(operationMode)) {
             return this.heating;
         } else if (Enums.OperationMode.COLD.equals(operationMode)) {
             return this.cooling;
         } else if (Enums.OperationMode.AUTO.equals(operationMode)) {
             return this.auto;
-        } else
-            return null;
+        }
+        return null;
     }
 }

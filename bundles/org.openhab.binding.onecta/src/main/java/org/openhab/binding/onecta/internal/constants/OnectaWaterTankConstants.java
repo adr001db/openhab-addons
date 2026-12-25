@@ -22,7 +22,6 @@ import org.eclipse.jdt.annotation.NonNullByDefault;
  */
 @NonNullByDefault
 public class OnectaWaterTankConstants {
-    public static final String PROPERTY_HWT_NAME = "name";
     // List of all Channel ids
     public static final String CHANNEL_HWT_POWER = "basic#power";
     public static final String CHANNEL_HWT_ERRORCODE = "basic#error-code";

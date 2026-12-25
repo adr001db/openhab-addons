@@ -13,22 +13,30 @@
 package org.openhab.binding.onecta.internal.api.dto.units;
 
 /**
+ * A number with its range and step size, e.g. a setpoint or a measured value.
+ *
  * @author Alexander Drent - Initial contribution
  */
-public class IconID {
-    private boolean settable;
+public class NumericValue {
+    private Boolean settable;
     private Float value;
     private Float maxValue;
     private Float minValue;
     private Float stepValue;
-    private String unit;
 
+    /**
+     * @return whether commands are allowed, which is assumed if Onecta does not state anything
+     */
     public boolean isSettable() {
-        return settable;
+        return !Boolean.FALSE.equals(settable);
     }
 
     public Float getValue() {
         return value;
+    }
+
+    public void setValue(Float value) {
+        this.value = value;
     }
 
     public Float getMaxValue() {
@@ -41,9 +49,5 @@ public class IconID {
 
     public Float getStepValue() {
         return stepValue;
-    }
-
-    public String getUnit() {
-        return unit;
     }
 }
