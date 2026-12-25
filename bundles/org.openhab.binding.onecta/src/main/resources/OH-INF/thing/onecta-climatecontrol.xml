@@ -10,7 +10,8 @@
 		</supported-bridge-type-refs>
 
 		<label>Climate Control</label>
-		<description>Daikin Onecta device climate control</description>
+		<description>Air conditioner or heat pump connected to Daikin Onecta</description>
+		<semantic-equipment-tag>HVAC</semantic-equipment-tag>
 
 		<channel-groups>
 			<channel-group id="basic" typeId="basic-group"/>
@@ -26,11 +27,11 @@
 		<config-description>
 			<parameter name="unitID" type="text" required="true">
 				<label>Unit ID</label>
-				<description>Daikin unit</description>
+				<description>ID of the unit in the Onecta cloud</description>
 			</parameter>
 			<parameter name="refreshDelay" type="integer" unit="s" min="5">
-				<label>Refresh delay</label>
-				<description>Channel refresh delay after update command in sec</description>
+				<label>Refresh Delay</label>
+				<description>Time after a command in which polled data may still contain the former value</description>
 				<default>15</default>
 			</parameter>
 		</config-description>
@@ -38,7 +39,7 @@
 
 	<channel-group-type id="basic-group">
 		<label>Basic</label>
-		<description>Basic group related information</description>
+		<description>Basic data and controls of the unit</description>
 		<channels>
 			<channel id="power" typeId="acunit-power"/>
 			<channel id="setpoint-temp" typeId="acunit-setpoint-temp"/>
@@ -60,1645 +61,556 @@
 			<channel id="holiday-mode" typeId="acunit-holiday-mode"/>
 			<channel id="set-leaving-water-offset" typeId="acunit-set-leaving-water-offset"/>
 			<channel id="set-leaving-water-temp" typeId="acunit-set-leaving-water-temp"/>
-
 			<channel id="timestamp" typeId="acunit-timestamp"/>
 		</channels>
 	</channel-group-type>
 
 	<channel-group-type id="consumption-data-cooling-group">
-		<label>Consumption data cooling</label>
-		<description>Consumption data cooling</description>
+		<label>Cooling Consumption</label>
+		<description>Cooling Consumption</description>
 		<channels>
-			<channel id="energy-cooling-day-0" typeId="acunit-energy-cooling-day-0"/>
-			<channel id="energy-cooling-day-1" typeId="acunit-energy-cooling-day-1"/>
-			<channel id="energy-cooling-day-2" typeId="acunit-energy-cooling-day-2"/>
-			<channel id="energy-cooling-day-3" typeId="acunit-energy-cooling-day-3"/>
-			<channel id="energy-cooling-day-4" typeId="acunit-energy-cooling-day-4"/>
-			<channel id="energy-cooling-day-5" typeId="acunit-energy-cooling-day-5"/>
-			<channel id="energy-cooling-day-6" typeId="acunit-energy-cooling-day-6"/>
-			<channel id="energy-cooling-day-7" typeId="acunit-energy-cooling-day-7"/>
-			<channel id="energy-cooling-day-8" typeId="acunit-energy-cooling-day-8"/>
-			<channel id="energy-cooling-day-9" typeId="acunit-energy-cooling-day-9"/>
-			<channel id="energy-cooling-day-10" typeId="acunit-energy-cooling-day-10"/>
-			<channel id="energy-cooling-day-11" typeId="acunit-energy-cooling-day-11"/>
-			<channel id="energy-cooling-day-12" typeId="acunit-energy-cooling-day-12"/>
-			<channel id="energy-cooling-day-13" typeId="acunit-energy-cooling-day-13"/>
-			<channel id="energy-cooling-day-14" typeId="acunit-energy-cooling-day-14"/>
-			<channel id="energy-cooling-day-15" typeId="acunit-energy-cooling-day-15"/>
-			<channel id="energy-cooling-day-16" typeId="acunit-energy-cooling-day-16"/>
-			<channel id="energy-cooling-day-17" typeId="acunit-energy-cooling-day-17"/>
-			<channel id="energy-cooling-day-18" typeId="acunit-energy-cooling-day-18"/>
-			<channel id="energy-cooling-day-19" typeId="acunit-energy-cooling-day-19"/>
-			<channel id="energy-cooling-day-20" typeId="acunit-energy-cooling-day-20"/>
-			<channel id="energy-cooling-day-21" typeId="acunit-energy-cooling-day-21"/>
-			<channel id="energy-cooling-day-22" typeId="acunit-energy-cooling-day-22"/>
-			<channel id="energy-cooling-day-23" typeId="acunit-energy-cooling-day-23"/>
-
-			<channel id="energy-cooling-week-0" typeId="acunit-energy-cooling-week-0"/>
-			<channel id="energy-cooling-week-1" typeId="acunit-energy-cooling-week-1"/>
-			<channel id="energy-cooling-week-2" typeId="acunit-energy-cooling-week-2"/>
-			<channel id="energy-cooling-week-3" typeId="acunit-energy-cooling-week-3"/>
-			<channel id="energy-cooling-week-4" typeId="acunit-energy-cooling-week-4"/>
-			<channel id="energy-cooling-week-5" typeId="acunit-energy-cooling-week-5"/>
-			<channel id="energy-cooling-week-6" typeId="acunit-energy-cooling-week-6"/>
-			<channel id="energy-cooling-week-7" typeId="acunit-energy-cooling-week-7"/>
-			<channel id="energy-cooling-week-8" typeId="acunit-energy-cooling-week-8"/>
-			<channel id="energy-cooling-week-9" typeId="acunit-energy-cooling-week-9"/>
-			<channel id="energy-cooling-week-10" typeId="acunit-energy-cooling-week-10"/>
-			<channel id="energy-cooling-week-11" typeId="acunit-energy-cooling-week-11"/>
-			<channel id="energy-cooling-week-12" typeId="acunit-energy-cooling-week-12"/>
-			<channel id="energy-cooling-week-13" typeId="acunit-energy-cooling-week-13"/>
-
-			<channel id="energy-cooling-month-0" typeId="acunit-energy-cooling-month-0"/>
-			<channel id="energy-cooling-month-1" typeId="acunit-energy-cooling-month-1"/>
-			<channel id="energy-cooling-month-2" typeId="acunit-energy-cooling-month-2"/>
-			<channel id="energy-cooling-month-3" typeId="acunit-energy-cooling-month-3"/>
-			<channel id="energy-cooling-month-4" typeId="acunit-energy-cooling-month-4"/>
-			<channel id="energy-cooling-month-5" typeId="acunit-energy-cooling-month-5"/>
-			<channel id="energy-cooling-month-6" typeId="acunit-energy-cooling-month-6"/>
-			<channel id="energy-cooling-month-7" typeId="acunit-energy-cooling-month-7"/>
-			<channel id="energy-cooling-month-8" typeId="acunit-energy-cooling-month-8"/>
-			<channel id="energy-cooling-month-9" typeId="acunit-energy-cooling-month-9"/>
-			<channel id="energy-cooling-month-10" typeId="acunit-energy-cooling-month-10"/>
-			<channel id="energy-cooling-month-11" typeId="acunit-energy-cooling-month-11"/>
-			<channel id="energy-cooling-month-12" typeId="acunit-energy-cooling-month-12"/>
-			<channel id="energy-cooling-month-13" typeId="acunit-energy-cooling-month-13"/>
-			<channel id="energy-cooling-month-14" typeId="acunit-energy-cooling-month-14"/>
-			<channel id="energy-cooling-month-15" typeId="acunit-energy-cooling-month-15"/>
-			<channel id="energy-cooling-month-16" typeId="acunit-energy-cooling-month-16"/>
-			<channel id="energy-cooling-month-17" typeId="acunit-energy-cooling-month-17"/>
-			<channel id="energy-cooling-month-18" typeId="acunit-energy-cooling-month-18"/>
-			<channel id="energy-cooling-month-19" typeId="acunit-energy-cooling-month-19"/>
-			<channel id="energy-cooling-month-20" typeId="acunit-energy-cooling-month-20"/>
-			<channel id="energy-cooling-month-21" typeId="acunit-energy-cooling-month-21"/>
-			<channel id="energy-cooling-month-22" typeId="acunit-energy-cooling-month-22"/>
-			<channel id="energy-cooling-month-23" typeId="acunit-energy-cooling-month-23"/>
-
-			<channel id="energy-cooling-current-day" typeId="acunit-energy-cooling-current-day"/>
-			<channel id="energy-cooling-current-year" typeId="acunit-energy-cooling-current-year"/>
+			<channel id="energy-cooling-day-0" typeId="energy-advanced">
+				<label>Cooling Yesterday 00:00</label>
+				<description>The energy usage for cooling yesterday (00:00 - 02:00)</description>
+			</channel>
+			<channel id="energy-cooling-day-1" typeId="energy-advanced">
+				<label>Cooling Yesterday 02:00</label>
+				<description>The energy usage for cooling yesterday (02:00 - 04:00)</description>
+			</channel>
+			<channel id="energy-cooling-day-2" typeId="energy-advanced">
+				<label>Cooling Yesterday 04:00</label>
+				<description>The energy usage for cooling yesterday (04:00 - 06:00)</description>
+			</channel>
+			<channel id="energy-cooling-day-3" typeId="energy-advanced">
+				<label>Cooling Yesterday 06:00</label>
+				<description>The energy usage for cooling yesterday (06:00 - 08:00)</description>
+			</channel>
+			<channel id="energy-cooling-day-4" typeId="energy-advanced">
+				<label>Cooling Yesterday 08:00</label>
+				<description>The energy usage for cooling yesterday (08:00 - 10:00)</description>
+			</channel>
+			<channel id="energy-cooling-day-5" typeId="energy-advanced">
+				<label>Cooling Yesterday 10:00</label>
+				<description>The energy usage for cooling yesterday (10:00 - 12:00)</description>
+			</channel>
+			<channel id="energy-cooling-day-6" typeId="energy-advanced">
+				<label>Cooling Yesterday 12:00</label>
+				<description>The energy usage for cooling yesterday (12:00 - 14:00)</description>
+			</channel>
+			<channel id="energy-cooling-day-7" typeId="energy-advanced">
+				<label>Cooling Yesterday 14:00</label>
+				<description>The energy usage for cooling yesterday (14:00 - 16:00)</description>
+			</channel>
+			<channel id="energy-cooling-day-8" typeId="energy-advanced">
+				<label>Cooling Yesterday 16:00</label>
+				<description>The energy usage for cooling yesterday (16:00 - 18:00)</description>
+			</channel>
+			<channel id="energy-cooling-day-9" typeId="energy-advanced">
+				<label>Cooling Yesterday 18:00</label>
+				<description>The energy usage for cooling yesterday (18:00 - 20:00)</description>
+			</channel>
+			<channel id="energy-cooling-day-10" typeId="energy-advanced">
+				<label>Cooling Yesterday 20:00</label>
+				<description>The energy usage for cooling yesterday (20:00 - 22:00)</description>
+			</channel>
+			<channel id="energy-cooling-day-11" typeId="energy-advanced">
+				<label>Cooling Yesterday 22:00</label>
+				<description>The energy usage for cooling yesterday (22:00 - 24:00)</description>
+			</channel>
+			<channel id="energy-cooling-day-12" typeId="energy-advanced">
+				<label>Cooling Today 00:00</label>
+				<description>The energy usage for cooling today (00:00 - 02:00)</description>
+			</channel>
+			<channel id="energy-cooling-day-13" typeId="energy-advanced">
+				<label>Cooling Today 02:00</label>
+				<description>The energy usage for cooling today (02:00 - 04:00)</description>
+			</channel>
+			<channel id="energy-cooling-day-14" typeId="energy-advanced">
+				<label>Cooling Today 04:00</label>
+				<description>The energy usage for cooling today (04:00 - 06:00)</description>
+			</channel>
+			<channel id="energy-cooling-day-15" typeId="energy-advanced">
+				<label>Cooling Today 06:00</label>
+				<description>The energy usage for cooling today (06:00 - 08:00)</description>
+			</channel>
+			<channel id="energy-cooling-day-16" typeId="energy-advanced">
+				<label>Cooling Today 08:00</label>
+				<description>The energy usage for cooling today (08:00 - 10:00)</description>
+			</channel>
+			<channel id="energy-cooling-day-17" typeId="energy-advanced">
+				<label>Cooling Today 10:00</label>
+				<description>The energy usage for cooling today (10:00 - 12:00)</description>
+			</channel>
+			<channel id="energy-cooling-day-18" typeId="energy-advanced">
+				<label>Cooling Today 12:00</label>
+				<description>The energy usage for cooling today (12:00 - 14:00)</description>
+			</channel>
+			<channel id="energy-cooling-day-19" typeId="energy-advanced">
+				<label>Cooling Today 14:00</label>
+				<description>The energy usage for cooling today (14:00 - 16:00)</description>
+			</channel>
+			<channel id="energy-cooling-day-20" typeId="energy-advanced">
+				<label>Cooling Today 16:00</label>
+				<description>The energy usage for cooling today (16:00 - 18:00)</description>
+			</channel>
+			<channel id="energy-cooling-day-21" typeId="energy-advanced">
+				<label>Cooling Today 18:00</label>
+				<description>The energy usage for cooling today (18:00 - 20:00)</description>
+			</channel>
+			<channel id="energy-cooling-day-22" typeId="energy-advanced">
+				<label>Cooling Today 20:00</label>
+				<description>The energy usage for cooling today (20:00 - 22:00)</description>
+			</channel>
+			<channel id="energy-cooling-day-23" typeId="energy-advanced">
+				<label>Cooling Today 22:00</label>
+				<description>The energy usage for cooling today (22:00 - 24:00)</description>
+			</channel>
+			<channel id="energy-cooling-week-0" typeId="energy-advanced">
+				<label>Cooling Last Week Mon</label>
+				<description>The energy usage for cooling last week Monday</description>
+			</channel>
+			<channel id="energy-cooling-week-1" typeId="energy-advanced">
+				<label>Cooling Last Week Tue</label>
+				<description>The energy usage for cooling last week Tuesday</description>
+			</channel>
+			<channel id="energy-cooling-week-2" typeId="energy-advanced">
+				<label>Cooling Last Week Wed</label>
+				<description>The energy usage for cooling last week Wednesday</description>
+			</channel>
+			<channel id="energy-cooling-week-3" typeId="energy-advanced">
+				<label>Cooling Last Week Thu</label>
+				<description>The energy usage for cooling last week Thursday</description>
+			</channel>
+			<channel id="energy-cooling-week-4" typeId="energy-advanced">
+				<label>Cooling Last Week Fri</label>
+				<description>The energy usage for cooling last week Friday</description>
+			</channel>
+			<channel id="energy-cooling-week-5" typeId="energy-advanced">
+				<label>Cooling Last Week Sat</label>
+				<description>The energy usage for cooling last week Saturday</description>
+			</channel>
+			<channel id="energy-cooling-week-6" typeId="energy-advanced">
+				<label>Cooling Last Week Sun</label>
+				<description>The energy usage for cooling last week Sunday</description>
+			</channel>
+			<channel id="energy-cooling-week-7" typeId="energy-advanced">
+				<label>Cooling This Week Mon</label>
+				<description>The energy usage for cooling current week Monday</description>
+			</channel>
+			<channel id="energy-cooling-week-8" typeId="energy-advanced">
+				<label>Cooling This Week Tue</label>
+				<description>The energy usage for cooling current week Tuesday</description>
+			</channel>
+			<channel id="energy-cooling-week-9" typeId="energy-advanced">
+				<label>Cooling This Week Wed</label>
+				<description>The energy usage for cooling current week Wednesday</description>
+			</channel>
+			<channel id="energy-cooling-week-10" typeId="energy-advanced">
+				<label>Cooling This Week Thu</label>
+				<description>The energy usage for cooling current week Thursday</description>
+			</channel>
+			<channel id="energy-cooling-week-11" typeId="energy-advanced">
+				<label>Cooling This Week Fri</label>
+				<description>The energy usage for cooling current week Friday</description>
+			</channel>
+			<channel id="energy-cooling-week-12" typeId="energy-advanced">
+				<label>Cooling This Week Sat</label>
+				<description>The energy usage for cooling current week Saturday</description>
+			</channel>
+			<channel id="energy-cooling-week-13" typeId="energy-advanced">
+				<label>Cooling This Week Sun</label>
+				<description>The energy usage for cooling current week Sunday</description>
+			</channel>
+			<channel id="energy-cooling-month-0" typeId="energy-advanced">
+				<label>Cooling Last Year Jan</label>
+				<description>The energy usage for cooling last year January</description>
+			</channel>
+			<channel id="energy-cooling-month-1" typeId="energy-advanced">
+				<label>Cooling Last Year Feb</label>
+				<description>The energy usage for cooling last year February</description>
+			</channel>
+			<channel id="energy-cooling-month-2" typeId="energy-advanced">
+				<label>Cooling Last Year Mar</label>
+				<description>The energy usage for cooling last year March</description>
+			</channel>
+			<channel id="energy-cooling-month-3" typeId="energy-advanced">
+				<label>Cooling Last Year Apr</label>
+				<description>The energy usage for cooling last year April</description>
+			</channel>
+			<channel id="energy-cooling-month-4" typeId="energy-advanced">
+				<label>Cooling Last Year May</label>
+				<description>The energy usage for cooling last year May</description>
+			</channel>
+			<channel id="energy-cooling-month-5" typeId="energy-advanced">
+				<label>Cooling Last Year Jun</label>
+				<description>The energy usage for cooling last year June</description>
+			</channel>
+			<channel id="energy-cooling-month-6" typeId="energy-advanced">
+				<label>Cooling Last Year Jul</label>
+				<description>The energy usage for cooling last year July</description>
+			</channel>
+			<channel id="energy-cooling-month-7" typeId="energy-advanced">
+				<label>Cooling Last Year Aug</label>
+				<description>The energy usage for cooling last year August</description>
+			</channel>
+			<channel id="energy-cooling-month-8" typeId="energy-advanced">
+				<label>Cooling Last Year Sep</label>
+				<description>The energy usage for cooling last year September</description>
+			</channel>
+			<channel id="energy-cooling-month-9" typeId="energy-advanced">
+				<label>Cooling Last Year Oct</label>
+				<description>The energy usage for cooling last year October</description>
+			</channel>
+			<channel id="energy-cooling-month-10" typeId="energy-advanced">
+				<label>Cooling Last Year Nov</label>
+				<description>The energy usage for cooling last year November</description>
+			</channel>
+			<channel id="energy-cooling-month-11" typeId="energy-advanced">
+				<label>Cooling Last Year Dec</label>
+				<description>The energy usage for cooling last year December</description>
+			</channel>
+			<channel id="energy-cooling-month-12" typeId="energy-advanced">
+				<label>Cooling This Year Jan</label>
+				<description>The energy usage for cooling current year January</description>
+			</channel>
+			<channel id="energy-cooling-month-13" typeId="energy-advanced">
+				<label>Cooling This Year Feb</label>
+				<description>The energy usage for cooling current year February</description>
+			</channel>
+			<channel id="energy-cooling-month-14" typeId="energy-advanced">
+				<label>Cooling This Year Mar</label>
+				<description>The energy usage for cooling current year March</description>
+			</channel>
+			<channel id="energy-cooling-month-15" typeId="energy-advanced">
+				<label>Cooling This Year Apr</label>
+				<description>The energy usage for cooling current year April</description>
+			</channel>
+			<channel id="energy-cooling-month-16" typeId="energy-advanced">
+				<label>Cooling This Year May</label>
+				<description>The energy usage for cooling current year May</description>
+			</channel>
+			<channel id="energy-cooling-month-17" typeId="energy-advanced">
+				<label>Cooling This Year Jun</label>
+				<description>The energy usage for cooling current year June</description>
+			</channel>
+			<channel id="energy-cooling-month-18" typeId="energy-advanced">
+				<label>Cooling This Year Jul</label>
+				<description>The energy usage for cooling current year July</description>
+			</channel>
+			<channel id="energy-cooling-month-19" typeId="energy-advanced">
+				<label>Cooling This Year Aug</label>
+				<description>The energy usage for cooling current year August</description>
+			</channel>
+			<channel id="energy-cooling-month-20" typeId="energy-advanced">
+				<label>Cooling This Year Sep</label>
+				<description>The energy usage for cooling current year September</description>
+			</channel>
+			<channel id="energy-cooling-month-21" typeId="energy-advanced">
+				<label>Cooling This Year Oct</label>
+				<description>The energy usage for cooling current year October</description>
+			</channel>
+			<channel id="energy-cooling-month-22" typeId="energy-advanced">
+				<label>Cooling This Year Nov</label>
+				<description>The energy usage for cooling current year November</description>
+			</channel>
+			<channel id="energy-cooling-month-23" typeId="energy-advanced">
+				<label>Cooling This Year Dec</label>
+				<description>The energy usage for cooling current year December</description>
+			</channel>
+			<channel id="energy-cooling-current-day" typeId="energy">
+				<label>Cooling Today</label>
+				<description>The energy usage for cooling current day total</description>
+			</channel>
+			<channel id="energy-cooling-current-year" typeId="energy">
+				<label>Cooling This Year</label>
+				<description>The energy usage for cooling current year total</description>
+			</channel>
 		</channels>
 	</channel-group-type>
 
 	<channel-group-type id="consumption-data-heating-group">
-		<label>Consumption data heating</label>
-		<description>Consumption data heating</description>
+		<label>Heating Consumption</label>
+		<description>Heating Consumption</description>
 		<channels>
-			<channel id="energy-heating-day-0" typeId="acunit-energy-heating-day-0"/>
-			<channel id="energy-heating-day-1" typeId="acunit-energy-heating-day-1"/>
-			<channel id="energy-heating-day-2" typeId="acunit-energy-heating-day-2"/>
-			<channel id="energy-heating-day-3" typeId="acunit-energy-heating-day-3"/>
-			<channel id="energy-heating-day-4" typeId="acunit-energy-heating-day-4"/>
-			<channel id="energy-heating-day-5" typeId="acunit-energy-heating-day-5"/>
-			<channel id="energy-heating-day-6" typeId="acunit-energy-heating-day-6"/>
-			<channel id="energy-heating-day-7" typeId="acunit-energy-heating-day-7"/>
-			<channel id="energy-heating-day-8" typeId="acunit-energy-heating-day-8"/>
-			<channel id="energy-heating-day-9" typeId="acunit-energy-heating-day-9"/>
-			<channel id="energy-heating-day-10" typeId="acunit-energy-heating-day-10"/>
-			<channel id="energy-heating-day-11" typeId="acunit-energy-heating-day-11"/>
-			<channel id="energy-heating-day-12" typeId="acunit-energy-heating-day-12"/>
-			<channel id="energy-heating-day-13" typeId="acunit-energy-heating-day-13"/>
-			<channel id="energy-heating-day-14" typeId="acunit-energy-heating-day-14"/>
-			<channel id="energy-heating-day-15" typeId="acunit-energy-heating-day-15"/>
-			<channel id="energy-heating-day-16" typeId="acunit-energy-heating-day-16"/>
-			<channel id="energy-heating-day-17" typeId="acunit-energy-heating-day-17"/>
-			<channel id="energy-heating-day-18" typeId="acunit-energy-heating-day-18"/>
-			<channel id="energy-heating-day-19" typeId="acunit-energy-heating-day-19"/>
-			<channel id="energy-heating-day-20" typeId="acunit-energy-heating-day-20"/>
-			<channel id="energy-heating-day-21" typeId="acunit-energy-heating-day-21"/>
-			<channel id="energy-heating-day-22" typeId="acunit-energy-heating-day-22"/>
-			<channel id="energy-heating-day-23" typeId="acunit-energy-heating-day-23"/>
-
-			<channel id="energy-heating-week-0" typeId="acunit-energy-heating-week-0"/>
-			<channel id="energy-heating-week-1" typeId="acunit-energy-heating-week-1"/>
-			<channel id="energy-heating-week-2" typeId="acunit-energy-heating-week-2"/>
-			<channel id="energy-heating-week-3" typeId="acunit-energy-heating-week-3"/>
-			<channel id="energy-heating-week-4" typeId="acunit-energy-heating-week-4"/>
-			<channel id="energy-heating-week-5" typeId="acunit-energy-heating-week-5"/>
-			<channel id="energy-heating-week-6" typeId="acunit-energy-heating-week-6"/>
-			<channel id="energy-heating-week-7" typeId="acunit-energy-heating-week-7"/>
-			<channel id="energy-heating-week-8" typeId="acunit-energy-heating-week-8"/>
-			<channel id="energy-heating-week-9" typeId="acunit-energy-heating-week-9"/>
-			<channel id="energy-heating-week-10" typeId="acunit-energy-heating-week-10"/>
-			<channel id="energy-heating-week-11" typeId="acunit-energy-heating-week-11"/>
-			<channel id="energy-heating-week-12" typeId="acunit-energy-heating-week-12"/>
-			<channel id="energy-heating-week-13" typeId="acunit-energy-heating-week-13"/>
-
-			<channel id="energy-heating-month-0" typeId="acunit-energy-heating-month-0"/>
-			<channel id="energy-heating-month-1" typeId="acunit-energy-heating-month-1"/>
-			<channel id="energy-heating-month-2" typeId="acunit-energy-heating-month-2"/>
-			<channel id="energy-heating-month-3" typeId="acunit-energy-heating-month-3"/>
-			<channel id="energy-heating-month-4" typeId="acunit-energy-heating-month-4"/>
-			<channel id="energy-heating-month-5" typeId="acunit-energy-heating-month-5"/>
-			<channel id="energy-heating-month-6" typeId="acunit-energy-heating-month-6"/>
-			<channel id="energy-heating-month-7" typeId="acunit-energy-heating-month-7"/>
-			<channel id="energy-heating-month-8" typeId="acunit-energy-heating-month-8"/>
-			<channel id="energy-heating-month-9" typeId="acunit-energy-heating-month-9"/>
-			<channel id="energy-heating-month-10" typeId="acunit-energy-heating-month-10"/>
-			<channel id="energy-heating-month-11" typeId="acunit-energy-heating-month-11"/>
-			<channel id="energy-heating-month-12" typeId="acunit-energy-heating-month-12"/>
-			<channel id="energy-heating-month-13" typeId="acunit-energy-heating-month-13"/>
-			<channel id="energy-heating-month-14" typeId="acunit-energy-heating-month-14"/>
-			<channel id="energy-heating-month-15" typeId="acunit-energy-heating-month-15"/>
-			<channel id="energy-heating-month-16" typeId="acunit-energy-heating-month-16"/>
-			<channel id="energy-heating-month-17" typeId="acunit-energy-heating-month-17"/>
-			<channel id="energy-heating-month-18" typeId="acunit-energy-heating-month-18"/>
-			<channel id="energy-heating-month-19" typeId="acunit-energy-heating-month-19"/>
-			<channel id="energy-heating-month-20" typeId="acunit-energy-heating-month-20"/>
-			<channel id="energy-heating-month-21" typeId="acunit-energy-heating-month-21"/>
-			<channel id="energy-heating-month-22" typeId="acunit-energy-heating-month-22"/>
-			<channel id="energy-heating-month-23" typeId="acunit-energy-heating-month-23"/>
-
-			<channel id="energy-heating-current-day" typeId="acunit-energy-heating-current-day"/>
-			<channel id="energy-heating-current-year" typeId="acunit-energy-heating-current-year"/>
+			<channel id="energy-heating-day-0" typeId="energy-advanced">
+				<label>Heating Yesterday 00:00</label>
+				<description>The energy usage for heating yesterday (00:00 - 02:00)</description>
+			</channel>
+			<channel id="energy-heating-day-1" typeId="energy-advanced">
+				<label>Heating Yesterday 02:00</label>
+				<description>The energy usage for heating yesterday (02:00 - 04:00)</description>
+			</channel>
+			<channel id="energy-heating-day-2" typeId="energy-advanced">
+				<label>Heating Yesterday 04:00</label>
+				<description>The energy usage for heating yesterday (04:00 - 06:00)</description>
+			</channel>
+			<channel id="energy-heating-day-3" typeId="energy-advanced">
+				<label>Heating Yesterday 06:00</label>
+				<description>The energy usage for heating yesterday (06:00 - 08:00)</description>
+			</channel>
+			<channel id="energy-heating-day-4" typeId="energy-advanced">
+				<label>Heating Yesterday 08:00</label>
+				<description>The energy usage for heating yesterday (08:00 - 10:00)</description>
+			</channel>
+			<channel id="energy-heating-day-5" typeId="energy-advanced">
+				<label>Heating Yesterday 10:00</label>
+				<description>The energy usage for heating yesterday (10:00 - 12:00)</description>
+			</channel>
+			<channel id="energy-heating-day-6" typeId="energy-advanced">
+				<label>Heating Yesterday 12:00</label>
+				<description>The energy usage for heating yesterday (12:00 - 14:00)</description>
+			</channel>
+			<channel id="energy-heating-day-7" typeId="energy-advanced">
+				<label>Heating Yesterday 14:00</label>
+				<description>The energy usage for heating yesterday (14:00 - 16:00)</description>
+			</channel>
+			<channel id="energy-heating-day-8" typeId="energy-advanced">
+				<label>Heating Yesterday 16:00</label>
+				<description>The energy usage for heating yesterday (16:00 - 18:00)</description>
+			</channel>
+			<channel id="energy-heating-day-9" typeId="energy-advanced">
+				<label>Heating Yesterday 18:00</label>
+				<description>The energy usage for heating yesterday (18:00 - 20:00)</description>
+			</channel>
+			<channel id="energy-heating-day-10" typeId="energy-advanced">
+				<label>Heating Yesterday 20:00</label>
+				<description>The energy usage for heating yesterday (20:00 - 22:00)</description>
+			</channel>
+			<channel id="energy-heating-day-11" typeId="energy-advanced">
+				<label>Heating Yesterday 22:00</label>
+				<description>The energy usage for heating yesterday (22:00 - 24:00)</description>
+			</channel>
+			<channel id="energy-heating-day-12" typeId="energy-advanced">
+				<label>Heating Today 00:00</label>
+				<description>The energy usage for heating today (00:00 - 02:00)</description>
+			</channel>
+			<channel id="energy-heating-day-13" typeId="energy-advanced">
+				<label>Heating Today 02:00</label>
+				<description>The energy usage for heating today (02:00 - 04:00)</description>
+			</channel>
+			<channel id="energy-heating-day-14" typeId="energy-advanced">
+				<label>Heating Today 04:00</label>
+				<description>The energy usage for heating today (04:00 - 06:00)</description>
+			</channel>
+			<channel id="energy-heating-day-15" typeId="energy-advanced">
+				<label>Heating Today 06:00</label>
+				<description>The energy usage for heating today (06:00 - 08:00)</description>
+			</channel>
+			<channel id="energy-heating-day-16" typeId="energy-advanced">
+				<label>Heating Today 08:00</label>
+				<description>The energy usage for heating today (08:00 - 10:00)</description>
+			</channel>
+			<channel id="energy-heating-day-17" typeId="energy-advanced">
+				<label>Heating Today 10:00</label>
+				<description>The energy usage for heating today (10:00 - 12:00)</description>
+			</channel>
+			<channel id="energy-heating-day-18" typeId="energy-advanced">
+				<label>Heating Today 12:00</label>
+				<description>The energy usage for heating today (12:00 - 14:00)</description>
+			</channel>
+			<channel id="energy-heating-day-19" typeId="energy-advanced">
+				<label>Heating Today 14:00</label>
+				<description>The energy usage for heating today (14:00 - 16:00)</description>
+			</channel>
+			<channel id="energy-heating-day-20" typeId="energy-advanced">
+				<label>Heating Today 16:00</label>
+				<description>The energy usage for heating today (16:00 - 18:00)</description>
+			</channel>
+			<channel id="energy-heating-day-21" typeId="energy-advanced">
+				<label>Heating Today 18:00</label>
+				<description>The energy usage for heating today (18:00 - 20:00)</description>
+			</channel>
+			<channel id="energy-heating-day-22" typeId="energy-advanced">
+				<label>Heating Today 20:00</label>
+				<description>The energy usage for heating today (20:00 - 22:00)</description>
+			</channel>
+			<channel id="energy-heating-day-23" typeId="energy-advanced">
+				<label>Heating Today 22:00</label>
+				<description>The energy usage for heating today (22:00 - 24:00)</description>
+			</channel>
+			<channel id="energy-heating-week-0" typeId="energy-advanced">
+				<label>Heating Last Week Mon</label>
+				<description>The energy usage for heating last week Monday</description>
+			</channel>
+			<channel id="energy-heating-week-1" typeId="energy-advanced">
+				<label>Heating Last Week Tue</label>
+				<description>The energy usage for heating last week Tuesday</description>
+			</channel>
+			<channel id="energy-heating-week-2" typeId="energy-advanced">
+				<label>Heating Last Week Wed</label>
+				<description>The energy usage for heating last week Wednesday</description>
+			</channel>
+			<channel id="energy-heating-week-3" typeId="energy-advanced">
+				<label>Heating Last Week Thu</label>
+				<description>The energy usage for heating last week Thursday</description>
+			</channel>
+			<channel id="energy-heating-week-4" typeId="energy-advanced">
+				<label>Heating Last Week Fri</label>
+				<description>The energy usage for heating last week Friday</description>
+			</channel>
+			<channel id="energy-heating-week-5" typeId="energy-advanced">
+				<label>Heating Last Week Sat</label>
+				<description>The energy usage for heating last week Saturday</description>
+			</channel>
+			<channel id="energy-heating-week-6" typeId="energy-advanced">
+				<label>Heating Last Week Sun</label>
+				<description>The energy usage for heating last week Sunday</description>
+			</channel>
+			<channel id="energy-heating-week-7" typeId="energy-advanced">
+				<label>Heating This Week Mon</label>
+				<description>The energy usage for heating current week Monday</description>
+			</channel>
+			<channel id="energy-heating-week-8" typeId="energy-advanced">
+				<label>Heating This Week Tue</label>
+				<description>The energy usage for heating current week Tuesday</description>
+			</channel>
+			<channel id="energy-heating-week-9" typeId="energy-advanced">
+				<label>Heating This Week Wed</label>
+				<description>The energy usage for heating current week Wednesday</description>
+			</channel>
+			<channel id="energy-heating-week-10" typeId="energy-advanced">
+				<label>Heating This Week Thu</label>
+				<description>The energy usage for heating current week Thursday</description>
+			</channel>
+			<channel id="energy-heating-week-11" typeId="energy-advanced">
+				<label>Heating This Week Fri</label>
+				<description>The energy usage for heating current week Friday</description>
+			</channel>
+			<channel id="energy-heating-week-12" typeId="energy-advanced">
+				<label>Heating This Week Sat</label>
+				<description>The energy usage for heating current week Saturday</description>
+			</channel>
+			<channel id="energy-heating-week-13" typeId="energy-advanced">
+				<label>Heating This Week Sun</label>
+				<description>The energy usage for heating current week Sunday</description>
+			</channel>
+			<channel id="energy-heating-month-0" typeId="energy-advanced">
+				<label>Heating Last Year Jan</label>
+				<description>The energy usage for heating last year January</description>
+			</channel>
+			<channel id="energy-heating-month-1" typeId="energy-advanced">
+				<label>Heating Last Year Feb</label>
+				<description>The energy usage for heating last year February</description>
+			</channel>
+			<channel id="energy-heating-month-2" typeId="energy-advanced">
+				<label>Heating Last Year Mar</label>
+				<description>The energy usage for heating last year March</description>
+			</channel>
+			<channel id="energy-heating-month-3" typeId="energy-advanced">
+				<label>Heating Last Year Apr</label>
+				<description>The energy usage for heating last year April</description>
+			</channel>
+			<channel id="energy-heating-month-4" typeId="energy-advanced">
+				<label>Heating Last Year May</label>
+				<description>The energy usage for heating last year May</description>
+			</channel>
+			<channel id="energy-heating-month-5" typeId="energy-advanced">
+				<label>Heating Last Year Jun</label>
+				<description>The energy usage for heating last year June</description>
+			</channel>
+			<channel id="energy-heating-month-6" typeId="energy-advanced">
+				<label>Heating Last Year Jul</label>
+				<description>The energy usage for heating last year July</description>
+			</channel>
+			<channel id="energy-heating-month-7" typeId="energy-advanced">
+				<label>Heating Last Year Aug</label>
+				<description>The energy usage for heating last year August</description>
+			</channel>
+			<channel id="energy-heating-month-8" typeId="energy-advanced">
+				<label>Heating Last Year Sep</label>
+				<description>The energy usage for heating last year September</description>
+			</channel>
+			<channel id="energy-heating-month-9" typeId="energy-advanced">
+				<label>Heating Last Year Oct</label>
+				<description>The energy usage for heating last year October</description>
+			</channel>
+			<channel id="energy-heating-month-10" typeId="energy-advanced">
+				<label>Heating Last Year Nov</label>
+				<description>The energy usage for heating last year November</description>
+			</channel>
+			<channel id="energy-heating-month-11" typeId="energy-advanced">
+				<label>Heating Last Year Dec</label>
+				<description>The energy usage for heating last year December</description>
+			</channel>
+			<channel id="energy-heating-month-12" typeId="energy-advanced">
+				<label>Heating This Year Jan</label>
+				<description>The energy usage for heating current year January</description>
+			</channel>
+			<channel id="energy-heating-month-13" typeId="energy-advanced">
+				<label>Heating This Year Feb</label>
+				<description>The energy usage for heating current year February</description>
+			</channel>
+			<channel id="energy-heating-month-14" typeId="energy-advanced">
+				<label>Heating This Year Mar</label>
+				<description>The energy usage for heating current year March</description>
+			</channel>
+			<channel id="energy-heating-month-15" typeId="energy-advanced">
+				<label>Heating This Year Apr</label>
+				<description>The energy usage for heating current year April</description>
+			</channel>
+			<channel id="energy-heating-month-16" typeId="energy-advanced">
+				<label>Heating This Year May</label>
+				<description>The energy usage for heating current year May</description>
+			</channel>
+			<channel id="energy-heating-month-17" typeId="energy-advanced">
+				<label>Heating This Year Jun</label>
+				<description>The energy usage for heating current year June</description>
+			</channel>
+			<channel id="energy-heating-month-18" typeId="energy-advanced">
+				<label>Heating This Year Jul</label>
+				<description>The energy usage for heating current year July</description>
+			</channel>
+			<channel id="energy-heating-month-19" typeId="energy-advanced">
+				<label>Heating This Year Aug</label>
+				<description>The energy usage for heating current year August</description>
+			</channel>
+			<channel id="energy-heating-month-20" typeId="energy-advanced">
+				<label>Heating This Year Sep</label>
+				<description>The energy usage for heating current year September</description>
+			</channel>
+			<channel id="energy-heating-month-21" typeId="energy-advanced">
+				<label>Heating This Year Oct</label>
+				<description>The energy usage for heating current year October</description>
+			</channel>
+			<channel id="energy-heating-month-22" typeId="energy-advanced">
+				<label>Heating This Year Nov</label>
+				<description>The energy usage for heating current year November</description>
+			</channel>
+			<channel id="energy-heating-month-23" typeId="energy-advanced">
+				<label>Heating This Year Dec</label>
+				<description>The energy usage for heating current year December</description>
+			</channel>
+			<channel id="energy-heating-current-day" typeId="energy">
+				<label>Heating Today</label>
+				<description>The energy usage for heating current day total</description>
+			</channel>
+			<channel id="energy-heating-current-year" typeId="energy">
+				<label>Heating This Year</label>
+				<description>The energy usage for heating current year total</description>
+			</channel>
 
 		</channels>
 	</channel-group-type>
 
-	<channel-type id="acunit-energy-heating-month-0" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Jan-1</label>
-		<description>The energy usage for heating last year January</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-month-1" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Feb-1</label>
-		<description>The energy usage for heating last year February</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-month-2" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Mar-1</label>
-		<description>The energy usage for heating last year March</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-month-3" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Apr-1</label>
-		<description>The energy usage for heating last year April</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-month-4" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating May-1</label>
-		<description>The energy usage for heating last year May</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-month-5" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Jun-1</label>
-		<description>The energy usage for heating last year June</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-month-6" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Jul-1</label>
-		<description>The energy usage for heating last year July</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-month-7" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Aug-1</label>
-		<description>The energy usage for heating last year August</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-month-8" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Sep-1</label>
-		<description>The energy usage for heating last year September</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-month-9" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Oct-1</label>
-		<description>The energy usage for heating last year October</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-month-10" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Nov-1</label>
-		<description>The energy usage for heating last year November</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-month-11" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Dec-1</label>
-		<description>The energy usage for heating last year December</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-
-
-	<channel-type id="acunit-energy-heating-month-12" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Jan</label>
-		<description>The energy usage for heating current year January</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-month-13" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Feb</label>
-		<description>The energy usage for heating current year February</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-month-14" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Mar</label>
-		<description>The energy usage for heating current year March</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-month-15" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Apr</label>
-		<description>The energy usage for heating current year April</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-month-16" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating May</label>
-		<description>The energy usage for heating current year May</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-month-17" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Jun</label>
-		<description>The energy usage for heating current year June</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-month-18" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Jul</label>
-		<description>The energy usage for heating current year July</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-month-19" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Aug</label>
-		<description>The energy usage for heating current year August</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-month-20" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Sep</label>
-		<description>The energy usage for heating current year September</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-month-21" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Oct</label>
-		<description>The energy usage for heating current year October</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-month-22" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Nov</label>
-		<description>The energy usage for heating current year November</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-month-23" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Dec</label>
-		<description>The energy usage for heating current year December</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-
-	<channel-type id="acunit-energy-heating-current-day">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Day</label>
-		<description>The energy usage for heating current day total</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-current-year">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Year</label>
-		<description>The energy usage for heating current year total</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-
-	<channel-type id="acunit-energy-heating-week-0" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Mon-1</label>
-		<description>The energy usage for heating last week Monday</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-week-1" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Tue-1</label>
-		<description>The energy usage for heating last week Tuesday</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-week-2" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Wed-1</label>
-		<description>The energy usage for heating last week Wednesday</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-week-3" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Thu-1</label>
-		<description>The energy usage for heating last week Thursday</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-week-4" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Fri-1</label>
-		<description>The energy usage for heating last week Friday</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-week-5" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Sat-1</label>
-		<description>The energy usage for heating last week Saturday</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-week-6" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Sun-1</label>
-		<description>The energy usage for heating last week Sunday</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-
-	<channel-type id="acunit-energy-heating-week-7" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Mon</label>
-		<description>The energy usage for heating current week Monday</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-week-8" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Tue</label>
-		<description>The energy usage for heating current week Tuesday</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-week-9" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Wed</label>
-		<description>The energy usage for heating current week Wednesday</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-week-10" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Thu</label>
-		<description>The energy usage for heating current week Thursday</description>
-		<category>Energy</category>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-week-11" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Fri</label>
-		<description>The energy usage for heating current week Friday</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-week-12" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Sat</label>
-		<description>The energy usage for heating current week Saturday</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-week-13" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Sun</label>
-		<description>The energy usage for heating current week Sunday</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-
-	<channel-type id="acunit-energy-heating-day-0" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating 00:00-1</label>
-		<description>The energy usage for heating yesterday (00:00 - 02:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-day-1" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating 02:00-1</label>
-		<description>The energy usage for heating yesterday (02:00 - 04:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-day-2" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating 04:00-1</label>
-		<description>The energy usage for heating yesterday (04:00 - 06:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-day-3" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating 06:00-1</label>
-		<description>The energy usage for heating yesterday (06:00 - 08:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-day-4" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating 08:00-1</label>
-		<description>The energy usage for heating yesterday (08:00 - 10:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-day-5" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating 10:00-1</label>
-		<description>The energy usage for heating yesterday (10:00 - 12:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-day-6" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating 12:00-1</label>
-		<description>The energy usage for heating yesterday (12:00 - 14:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-day-7" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating 14:00-1</label>
-		<description>The energy usage for heating yesterday (14:00 - 16:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-day-8" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating 16:00-1</label>
-		<description>The energy usage for heating yesterday (16:00 - 18:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-day-9" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating 18:00-1</label>
-		<description>The energy usage for heating yesterday (18:00 - 20:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-day-10" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating 20:00-1</label>
-		<description>The energy usage for heating yesterday (20:00 - 22:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-day-11" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating 22:00-1</label>
-		<description>The energy usage for heating yesterday (22:00 - 24:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-day-12" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating 00:00</label>
-		<description>The energy usage for heating today (00:00 - 02:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-day-13" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating 02:00</label>
-		<description>The energy usage for heating today (02:00 - 04:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-day-14" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating 04:00</label>
-		<description>The energy usage for heating today (04:00 - 06:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-day-15" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating 06:00</label>
-		<description>The energy usage for heating today (06:00 - 08:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-day-16" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating 08:00</label>
-		<description>The energy usage for heating today (08:00 - 10:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-day-17" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating 10:00</label>
-		<description>The energy usage for heating today (10:00 - 12:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-day-18" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating 12:00</label>
-		<description>The energy usage for heating today (12:00 - 14:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-day-19" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating 14:00</label>
-		<description>The energy usage for heating today (14:00 - 16:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-day-20" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating 16:00</label>
-		<description>The energy usage for heating today (16:00 - 18:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-day-21" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating 18:00</label>
-		<description>The energy usage for heating today (18:00 - 20:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-day-22" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating 20:00</label>
-		<description>The energy usage for heating today (20:00 - 22:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-heating-day-23" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating 22:00</label>
-		<description>The energy usage for heating today (22:00 - 24:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-
-	<channel-type id="acunit-energyheatingthisweek" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Week</label>
-		<description>The energy usage for heating this week</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-
-	<channel-type id="acunit-energyheatinglastweek" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Heating Week-1</label>
-		<description>The energy usage for heating last week</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-
-	<channel-type id="acunit-energy-cooling-month-0" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Jan-1</label>
-		<description>The energy usage for cooling last year January</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-month-1" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Feb-1</label>
-		<description>The energy usage for cooling last year February</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-month-2" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Mar-1</label>
-		<description>The energy usage for cooling last year March</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-month-3" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Apr-1</label>
-		<description>The energy usage for cooling last year April</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-month-4" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling May-1</label>
-		<description>The energy usage for cooling last year May</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-month-5" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Jun-1</label>
-		<description>The energy usage for cooling last year June</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-month-6" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Jul-1</label>
-		<description>The energy usage for cooling last year July</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-month-7" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Aug-1</label>
-		<description>The energy usage for cooling last year August</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-month-8" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Sep-1</label>
-		<description>The energy usage for cooling last year September</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-month-9" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Oct-1</label>
-		<description>The energy usage for cooling last year October</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-month-10" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Nov-1</label>
-		<description>The energy usage for cooling last year November</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-month-11" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Dec-1</label>
-		<description>The energy usage for cooling last year December</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-
-	<channel-type id="acunit-energy-cooling-month-12" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Jan</label>
-		<description>The energy usage for cooling current year January</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-month-13" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Feb</label>
-		<description>The energy usage for cooling current year February</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-month-14" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Mar</label>
-		<description>The energy usage for cooling current year March</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-month-15" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Apr</label>
-		<description>The energy usage for cooling current year April</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-month-16" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling May</label>
-		<description>The energy usage for cooling current year May</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-month-17" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Jun</label>
-		<description>The energy usage for cooling current year June</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-month-18" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Jul</label>
-		<description>The energy usage for cooling current year July</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-month-19" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Aug</label>
-		<description>The energy usage for cooling current year August</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-month-20" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Sep</label>
-		<description>The energy usage for cooling current year September</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-month-21" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Oct</label>
-		<description>The energy usage for cooling current year October</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-month-22" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Nov</label>
-		<description>The energy usage for cooling current year November</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-month-23" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Dec</label>
-		<description>The energy usage for cooling current year December</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-
-	<channel-type id="acunit-energy-cooling-current-day">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Day</label>
-		<description>The energy usage for cooling current day total</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-current-year">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Year</label>
-		<description>The energy usage for cooling current year total</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-
-	<channel-type id="acunit-energy-cooling-week-0" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Mon-1</label>
-		<description>The energy usage for cooling last week Monday</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-week-1" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Tue-1</label>
-		<description>The energy usage for cooling last week Tuesday</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-week-2" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Wed-1</label>
-		<description>The energy usage for cooling last week Wednesday</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-week-3" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Thu-1</label>
-		<description>The energy usage for cooling last week Thursday</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-week-4" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Fri-1</label>
-		<description>The energy usage for cooling last week Friday</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-week-5" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Sat-1</label>
-		<description>The energy usage for cooling last week Saturday</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-week-6" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Sun-1</label>
-		<description>The energy usage for cooling last week Sunday</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-
-	<channel-type id="acunit-energy-cooling-week-7" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Mon</label>
-		<description>The energy usage for cooling current week Monday</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-week-8" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Tue</label>
-		<description>The energy usage for cooling current week Tuesday</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-week-9" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Wed</label>
-		<description>The energy usage for cooling current week Wednesday</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-week-10" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Thu</label>
-		<description>The energy usage for cooling current week Thursday</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-week-11" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Fri</label>
-		<description>The energy usage for cooling current week Friday</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-week-12" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Sat</label>
-		<description>The energy usage for cooling current week Saturday</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-week-13" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Sun</label>
-		<description>The energy usage for cooling current week Sunday</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-
-
-	<channel-type id="acunit-energy-cooling-day-0" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling 00:00-1</label>
-		<description>The energy usage for cooling yesterday (00:00 - 02:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-day-1" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling 02:00-1</label>
-		<description>The energy usage for cooling yesterday (02:00 - 04:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-day-2" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling 04:00-1</label>
-		<description>The energy usage for cooling yesterday (04:00 - 06:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-day-3" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling 06:00-1</label>
-		<description>The energy usage for cooling yesterday (06:00 - 08:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-day-4" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling 08:00-1</label>
-		<description>The energy usage for cooling yesterday (08:00 - 10:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-day-5" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling 10:00-1</label>
-		<description>The energy usage for cooling yesterday (10:00 - 12:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-day-6" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling 12:00-1</label>
-		<description>The energy usage for cooling yesterday (12:00 - 14:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-day-7" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling 14:00-1</label>
-		<description>The energy usage for cooling yesterday (14:00 - 16:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-day-8" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling 16:00-1</label>
-		<description>The energy usage for cooling yesterday (16:00 - 18:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-day-9" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling 18:00-1</label>
-		<description>The energy usage for cooling yesterday (18:00 - 20:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-day-10" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling 20:00-1</label>
-		<description>The energy usage for cooling yesterday (20:00 - 22:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-day-11" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling 22:00-1</label>
-		<description>The energy usage for cooling yesterday (22:00 - 24:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-day-12" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling 00:00</label>
-		<description>The energy usage for cooling today (00:00 - 02:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-day-13" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling 02:00</label>
-		<description>The energy usage for cooling today (02:00 - 04:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-day-14" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling 04:00</label>
-		<description>The energy usage for cooling today (04:00 - 06:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-day-15" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling 06:00</label>
-		<description>The energy usage for cooling today (06:00 - 08:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-day-16" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling 08:00</label>
-		<description>The energy usage for cooling today (08:00 - 10:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-day-17" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling 10:00</label>
-		<description>The energy usage for cooling today (10:00 - 12:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-day-18" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling 12:00</label>
-		<description>The energy usage for cooling today (12:00 - 14:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-day-19" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling 14:00</label>
-		<description>The energy usage for cooling today (14:00 - 16:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-day-20" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling 16:00</label>
-		<description>The energy usage for cooling today (16:00 - 18:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-day-21" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling 18:00</label>
-		<description>The energy usage for cooling today (18:00 - 20:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-day-22" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling 20:00</label>
-		<description>The energy usage for cooling today (20:00 - 22:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-	<channel-type id="acunit-energy-cooling-day-23" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling 22:00</label>
-		<description>The energy usage for cooling today (22:00 - 24:00)</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-
-	<channel-type id="acunit-energycoolingthisweek" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Week</label>
-		<description>The energy usage for cooling this week</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-
-	<channel-type id="acunit-energycoolinglastweek" advanced="true">
-		<item-type unitHint="kWh">Number:Energy</item-type>
-		<label>Energy Cooling Week-1</label>
-		<description>The energy usage for cooling last week</description>
-		<category>Energy</category>
-		<tags>
-			<tag>Measurement</tag>
-			<tag>Power</tag>
-		</tags>
-		<state readOnly="true" pattern="%.1f %unit%"/>
-	</channel-type>
-
 	<channel-type id="acunit-power">
 		<item-type>Switch</item-type>
 		<label>Power</label>
-		<description>Power for the AC unit</description>
+		<description>Switches the unit on and off</description>
 		<category>Switch</category>
 		<tags>
-			<tag>Switch</tag>
-			<tag>Power</tag>
+			<point>Switch</point>
+			<property>Power</property>
 		</tags>
 	</channel-type>
 
 	<channel-type id="acunit-econo-mode">
 		<item-type>Switch</item-type>
-		<label>Ecomode</label>
-		<description>Set the unit to ecomode</description>
+		<label>Econo Mode</label>
+		<description>Reduces the maximum power consumption</description>
 		<category>Switch</category>
 		<tags>
-			<tag>Switch</tag>
-			<tag>Power</tag>
+			<point>Switch</point>
+			<property>Mode</property>
 		</tags>
 	</channel-type>
 
@@ -1708,43 +620,43 @@
 		<description>Thermostat temperature setpoint</description>
 		<category>Temperature</category>
 		<tags>
-			<tag>Setpoint</tag>
-			<tag>Temperature</tag>
+			<point>Setpoint</point>
+			<property>Temperature</property>
 		</tags>
-		<state step="0.5" pattern="%.1d %unit%"/>
+		<state step="0.5" pattern="%.1f %unit%"/>
 	</channel-type>
 
 	<channel-type id="acunit-setpoint-temp-min">
 		<item-type unitHint="°C">Number:Temperature</item-type>
-		<label>Setpoint Min value</label>
+		<label>Setpoint Minimum</label>
 		<description>The set point min temperature</description>
 		<category>Temperature</category>
 		<tags>
-			<tag>Status</tag>
-			<tag>Temperature</tag>
+			<point>Status</point>
+			<property>Temperature</property>
 		</tags>
 		<state readOnly="true" pattern="%.1f %unit%"/>
 	</channel-type>
 
 	<channel-type id="acunit-setpoint-temp-max">
 		<item-type unitHint="°C">Number:Temperature</item-type>
-		<label>Setpoint Max value</label>
+		<label>Setpoint Maximum</label>
 		<description>The set point max temperature</description>
 		<category>Temperature</category>
 		<tags>
-			<tag>Status</tag>
-			<tag>Temperature</tag>
+			<point>Status</point>
+			<property>Temperature</property>
 		</tags>
 		<state readOnly="true" pattern="%.1f %unit%"/>
 	</channel-type>
 	<channel-type id="acunit-setpoint-temp-step">
 		<item-type unitHint="°C">Number:Temperature</item-type>
-		<label>Setpoint value steps</label>
+		<label>Setpoint Step</label>
 		<description>The set point temperature value steps</description>
 		<category>Temperature</category>
 		<tags>
-			<tag>Status</tag>
-			<tag>Temperature</tag>
+			<point>Status</point>
+			<property>Temperature</property>
 		</tags>
 		<state readOnly="true" pattern="%.1f %unit%"/>
 	</channel-type>
@@ -1752,34 +664,34 @@
 	<channel-type id="acunit-set-leaving-water-offset">
 		<item-type unitHint="°C">Number:Temperature</item-type>
 		<label>Leaving Water Offset</label>
-		<description>SetPoint Leaving water offset.</description>
+		<description>Offset of the leaving water temperature</description>
 		<category>Temperature</category>
 		<tags>
-			<tag>Setpoint</tag>
-			<tag>Temperature</tag>
+			<point>Setpoint</point>
+			<property>Temperature</property>
 		</tags>
-		<state step="1" pattern="%.0f %unit%" min="-100"/>
+		<state step="1" pattern="%.0f %unit%"/>
 	</channel-type>
 
 	<channel-type id="acunit-set-leaving-water-temp">
 		<item-type unitHint="°C">Number:Temperature</item-type>
-		<label>Leaving Water Temp</label>
-		<description>SetPoint Leaving water temperature</description>
+		<label>Leaving Water Setpoint</label>
+		<description>Setpoint of the leaving water temperature</description>
 		<category>Temperature</category>
 		<tags>
-			<tag>Setpoint</tag>
-			<tag>Temperature</tag>
+			<point>Setpoint</point>
+			<property>Temperature</property>
 		</tags>
-		<state step="1" pattern="%.1d %unit%"/>
+		<state step="1" pattern="%.1f %unit%"/>
 	</channel-type>
 	<channel-type id="acunit-timestamp">
 		<item-type>DateTime</item-type>
-		<label>Timestamp Of Unit</label>
-		<description>Timestamp of unit</description>
+		<label>Timestamp</label>
+		<description>Time of the data provided by the unit</description>
 		<category>Time</category>
 		<tags>
-			<tag>Info</tag>
-			<tag>Timestamp</tag>
+			<point>Status</point>
+			<property>Timestamp</property>
 		</tags>
 		<state readOnly="true"/>
 	</channel-type>
@@ -1790,8 +702,8 @@
 		<description>The indoor temperature</description>
 		<category>Temperature</category>
 		<tags>
-			<tag>Measurement</tag>
-			<tag>Temperature</tag>
+			<point>Measurement</point>
+			<property>Temperature</property>
 		</tags>
 		<state readOnly="true" pattern="%.1f %unit%" step="0.5"/>
 	</channel-type>
@@ -1802,20 +714,20 @@
 		<description>The outdoor temperature</description>
 		<category>Temperature</category>
 		<tags>
-			<tag>Measurement</tag>
-			<tag>Temperature</tag>
+			<point>Measurement</point>
+			<property>Temperature</property>
 		</tags>
 		<state readOnly="true" pattern="%.1f %unit%" step="0.5"/>
 	</channel-type>
 
 	<channel-type id="acunit-leaving-water-temp">
 		<item-type unitHint="°C">Number:Temperature</item-type>
-		<label>Leaving Water Temperature</label>
+		<label>Leaving Water Temp</label>
 		<description>The leaving water temperature</description>
 		<category>Temperature</category>
 		<tags>
-			<tag>Measurement</tag>
-			<tag>Temperature</tag>
+			<point>Measurement</point>
+			<property>Temperature</property>
 		</tags>
 		<state readOnly="true" pattern="%.1f %unit%" step="0.5"/>
 	</channel-type>
@@ -1826,19 +738,19 @@
 		<description>The indoor humidity as measured by the A/C unit</description>
 		<category>Humidity</category>
 		<tags>
-			<tag>Measurement</tag>
-			<tag>Humidity</tag>
+			<point>Measurement</point>
+			<property>Humidity</property>
 		</tags>
-		<state readOnly="true" pattern="%d%%"/>
+		<state readOnly="true" pattern="%.0f %unit%"/>
 	</channel-type>
 
 	<channel-type id="acunit-operation-mode">
 		<item-type>String</item-type>
-		<label>Operation mode</label>
+		<label>Operation Mode</label>
 		<description>Current operation mode of the AC unit</description>
 		<tags>
-			<tag>Control</tag>
-			<tag>Mode</tag>
+			<point>Control</point>
+			<property>Mode</property>
 		</tags>
 		<state>
 			<options>
@@ -1857,8 +769,8 @@
 		<description>Current fan speed setting of the AC unit</description>
 		<category>fan</category>
 		<tags>
-			<tag>Control</tag>
-			<tag>Mode</tag>
+			<point>Control</point>
+			<property>Mode</property>
 		</tags>
 		<state>
 			<options>
@@ -1878,8 +790,8 @@
 		<description>Current fan horizontal swing setting of the AC unit</description>
 		<category>f7:arrow_right_arrow_left_circle</category>
 		<tags>
-			<tag>Control</tag>
-			<tag>Mode</tag>
+			<point>Control</point>
+			<property>Mode</property>
 		</tags>
 		<state>
 			<options>
@@ -1895,14 +807,15 @@
 		<description>Current fan vertical swing setting of the AC unit</description>
 		<category>f7:arrow_up_arrow_down_circle</category>
 		<tags>
-			<tag>Control</tag>
-			<tag>Mode</tag>
+			<point>Control</point>
+			<property>Mode</property>
 		</tags>
 		<state>
 			<options>
 				<option value="STOPPED">Stopped</option>
 				<option value="SWING">Swing</option>
-				<option value="WINDNICE">Windnice</option>
+				<option value="WINDNICE">Comfort airflow</option>
+				<option value="FLOORHEATING">Floor heating airflow</option>
 			</options>
 		</state>
 	</channel-type>
@@ -1910,20 +823,20 @@
 	<channel-type id="acunit-fan-dir">
 		<item-type>String</item-type>
 		<label>Fan Swing 3D</label>
-		<description>Current fan swing setting of the AC unit 3D</description>
+		<description>Combination of the horizontal and vertical swing setting</description>
 		<category>f7:view_3d</category>
 		<tags>
-			<tag>Control</tag>
-			<tag>Mode</tag>
+			<point>Control</point>
+			<property>Mode</property>
 		</tags>
 		<state>
 			<options>
 				<option value="STOPPED">Stopped</option>
 				<option value="VERTICAL">Vertical</option>
-				<option value="VERTICAL_EXTRA">Vertical (Scanner)</option>
+				<option value="VERTICAL_EXTRA">Vertical (comfort airflow)</option>
 				<option value="HORIZONTAL">Horizontal</option>
 				<option value="VERTICAL_AND_HORIZONTAL">Vertical and horizontal</option>
-				<option value="VERTICAL_AND_HORIZONTAL_EXTRA">Vertical and horizontal (Scanner)</option>
+				<option value="VERTICAL_AND_HORIZONTAL_EXTRA">Vertical and horizontal (comfort airflow)</option>
 			</options>
 		</state>
 	</channel-type>
@@ -1931,31 +844,32 @@
 	<channel-type id="acunit-streamer">
 		<item-type>Switch</item-type>
 		<label>Streamer</label>
-		<description>Streamer Mode</description>
+		<description>Air purification by the streamer</description>
 		<category>Switch</category>
 		<tags>
-			<tag>Switch</tag>
-			<tag>Mode</tag>
+			<point>Switch</point>
+			<property>Mode</property>
 		</tags>
 	</channel-type>
 	<channel-type id="acunit-powerful-mode">
 		<item-type>Switch</item-type>
-		<label>Powerful mode</label>
-		<description>Powerful mode</description>
+		<label>Powerful Mode</label>
+		<description>Maximum power for a short time</description>
 		<category>Switch</category>
 		<tags>
-			<tag>Switch</tag>
-			<tag>Mode</tag>
+			<point>Switch</point>
+			<property>Mode</property>
 		</tags>
 	</channel-type>
 	<channel-type id="acunit-holiday-mode">
 		<item-type>Switch</item-type>
 		<label>Holiday Mode</label>
-		<description>Holiday Mode</description>
+		<description>The holiday mode is enabled</description>
 		<category>Switch</category>
 		<tags>
-			<tag>Switch</tag>
-			<tag>Mode</tag>
+			<point>Status</point>
+			<property>Mode</property>
 		</tags>
+		<state readOnly="true"/>
 	</channel-type>
 </thing:thing-descriptions>
