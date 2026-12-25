@@ -17,12 +17,16 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.openhab.binding.onecta.internal.constants.OnectaBridgeConstants.*;
 
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,6 +35,7 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.openhab.binding.onecta.internal.api.OnectaConnectionClient;
@@ -38,6 +43,7 @@ import org.openhab.binding.onecta.internal.api.dto.units.Unit;
 import org.openhab.binding.onecta.internal.api.dto.units.Units;
 import org.openhab.binding.onecta.internal.exception.DaikinCommunicationException;
 import org.openhab.binding.onecta.internal.exception.DaikinCommunicationForbiddenException;
+import org.openhab.binding.onecta.internal.exception.DaikinRateLimitException;
 import org.openhab.core.config.core.Configuration;
 import org.openhab.core.thing.Bridge;
 import org.openhab.core.thing.Thing;
@@ -262,6 +268,7 @@ public class OnectaBridgeHandlerTest {
 
         handler.onAccountPaired();
 
+        verify(onectaConnectionClientMock).resetRateLimit();
         verify(onectaConnectionClientMock, timeout(5000).times(2)).refreshUnitsData();
     }
 
@@ -275,6 +282,92 @@ public class OnectaBridgeHandlerTest {
 
         // the refresh interval is read whenever the polling starts
         verify(bridgeMock, never()).getConfiguration();
+    }
+
+    @Test
+    public void exceededRateLimitIsReportedWithTheWaitingTime() throws Exception {
+        doThrow(new DaikinRateLimitException(Duration.ofSeconds(61))).when(onectaConnectionClientMock)
+                .refreshUnitsData();
+
+        pollDevices();
+
+        verify(callbackMock).statusUpdated(eq(bridgeMock),
+                argThat(info -> info.getStatusDetail() == ThingStatusDetail.COMMUNICATION_ERROR
+                        && "@text/offline.rate-limit-exceeded [\"2\"]".equals(info.getDescription())));
+    }
+
+    @Test
+    public void shortRateLimitIsFollowedByOneEarlyPoll() throws Exception {
+        ScheduledExecutorService scheduler = usePollingSchedulerMock();
+        doThrow(new DaikinRateLimitException(Duration.ofSeconds(20))).when(onectaConnectionClientMock)
+                .refreshUnitsData();
+        handler.initialize();
+
+        lastPollingJob(scheduler, 0).run();
+        Runnable earlyPoll = lastPollingJob(scheduler, 21);
+        clearInvocations(scheduler);
+        earlyPoll.run();
+
+        // rejected requests count as well
+        verifyNoInteractions(scheduler);
+    }
+
+    @Test
+    public void earlyPollIsPossibleAgainAfterASuccess() throws Exception {
+        ScheduledExecutorService scheduler = usePollingSchedulerMock();
+        when(bridgeMock.getThings()).thenReturn(List.of());
+        DaikinRateLimitException exception = new DaikinRateLimitException(Duration.ofSeconds(20));
+        doThrow(exception).doNothing().doThrow(exception).when(onectaConnectionClientMock).refreshUnitsData();
+        handler.initialize();
+
+        lastPollingJob(scheduler, 0).run();
+        Runnable earlyPoll = lastPollingJob(scheduler, 21);
+        clearInvocations(scheduler);
+        earlyPoll.run();
+        verify(callbackMock).statusUpdated(eq(bridgeMock), argThat(info -> info.getStatus() == ThingStatus.ONLINE));
+        earlyPoll.run();
+
+        lastPollingJob(scheduler, 21);
+    }
+
+    @Test
+    public void longRateLimitDoesNotChangeTheInterval() throws Exception {
+        ScheduledExecutorService scheduler = usePollingSchedulerMock();
+        doThrow(new DaikinRateLimitException(Duration.ofSeconds(600))).when(onectaConnectionClientMock)
+                .refreshUnitsData();
+        handler.initialize();
+        Runnable poll = lastPollingJob(scheduler, 0);
+        clearInvocations(scheduler);
+
+        poll.run();
+
+        verifyNoInteractions(scheduler);
+    }
+
+    private ScheduledExecutorService usePollingSchedulerMock() {
+        ScheduledExecutorService scheduler = mock(ScheduledExecutorService.class);
+        when(scheduler.scheduleWithFixedDelay(any(), anyLong(), anyLong(), any()))
+                .thenAnswer(invocation -> mock(ScheduledFuture.class));
+        handler.pollingScheduler = scheduler;
+        return scheduler;
+    }
+
+    private static Runnable lastPollingJob(ScheduledExecutorService scheduler, long initialDelay) {
+        ArgumentCaptor<Runnable> job = ArgumentCaptor.forClass(Runnable.class);
+        verify(scheduler).scheduleWithFixedDelay(job.capture(), eq(initialDelay), eq(600L), eq(TimeUnit.SECONDS));
+        return job.getValue();
+    }
+
+    @Test
+    public void tooShortRefreshIntervalIsAConfigurationError() {
+        bridgeProperties.put("refreshInterval", "60");
+        thingConfiguration.setProperties(bridgeProperties);
+
+        handler.initialize();
+
+        verify(callbackMock).statusUpdated(eq(bridgeMock),
+                argThat(info -> info.getStatusDetail() == ThingStatusDetail.CONFIGURATION_ERROR));
+        verifyNoInteractions(onectaConnectionClientMock);
     }
 
     @Test

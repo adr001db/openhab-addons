@@ -41,6 +41,7 @@ import org.openhab.binding.onecta.internal.exception.DaikinCommandRejectedExcept
 import org.openhab.binding.onecta.internal.exception.DaikinCommunicationDataException;
 import org.openhab.binding.onecta.internal.exception.DaikinCommunicationException;
 import org.openhab.binding.onecta.internal.exception.DaikinCommunicationForbiddenException;
+import org.openhab.binding.onecta.internal.exception.DaikinRateLimitException;
 import org.openhab.binding.onecta.internal.oauth2.auth.OAuthException;
 import org.openhab.binding.onecta.internal.oauth2.auth.OAuthTokenRefresher;
 import org.openhab.binding.onecta.internal.oauth2.auth.TransientOAuthException;
@@ -62,6 +63,9 @@ import jakarta.ws.rs.core.MediaType;
 public class OnectaConnectionClient {
 
     private static final String HTTPHEADER_BEARER = "Bearer %s";
+    private static final String HTTPHEADER_REMAINING_MINUTE = "X-RateLimit-Remaining-minute";
+    private static final String HTTPHEADER_REMAINING_DAY = "X-RateLimit-Remaining-day";
+    private static final Duration DEFAULT_RETRY_AFTER = Duration.ofMinutes(1);
     private static final long REQUEST_TIMEOUT = 20; // seconds
     private static final int MAX_ERROR_BODY_LENGTH = 200;
     private static final Gson GSON = new Gson();
@@ -77,6 +81,9 @@ public class OnectaConnectionClient {
     private final OAuthTokenRefresher tokenRefresher;
     private final String serviceHandle;
     private final LongSupplier nanoTime;
+    // set after Onecta reported that the rate limit is exceeded
+    private volatile @Nullable Long blockedUntil;
+    private volatile int rateLimitGeneration;
 
     /**
      * Creates a new {@link OnectaConnectionClient}.
@@ -106,6 +113,24 @@ public class OnectaConnectionClient {
      */
     public void removeTokens() {
         tokenRefresher.removeTokensFromStorage(serviceHandle);
+    }
+
+    /**
+     * Ends the waiting time after an exceeded rate limit, because the limit applies to the application that was used
+     * for the pairing.
+     */
+    public synchronized void resetRateLimit() {
+        rateLimitGeneration++;
+        blockedUntil = null;
+    }
+
+    /**
+     * @param generation the generation at the start of the request, which may have used a former application
+     */
+    private synchronized void block(Duration duration, int generation) {
+        if (generation == rateLimitGeneration) {
+            blockedUntil = nanoTime.getAsLong() + duration.toNanos();
+        }
     }
 
     /**
@@ -160,6 +185,7 @@ public class OnectaConnectionClient {
      * request is repeated once. No other failure leads to a repetition.
      */
     private String send(HttpMethod method, String url, @Nullable String body) throws DaikinCommunicationException {
+        int generation = rateLimitGeneration;
         Response response = sendOnce(method, url, body);
         if (response.status() == HttpStatus.UNAUTHORIZED_401) {
             logger.debug("The access token was rejected, refreshing it.");
@@ -172,6 +198,10 @@ public class OnectaConnectionClient {
         if (HttpStatus.isSuccess(response.status())) {
             return response.body();
         }
+        if (response.status() == HttpStatus.TOO_MANY_REQUESTS_429) {
+            block(response.retryAfter(), generation);
+            throw new DaikinRateLimitException(response.retryAfter());
+        }
         String message = "Onecta responded with HTTP status %d: %s".formatted(response.status(),
                 abbreviate(response.body()));
         if (method == HttpMethod.PATCH && HttpStatus.isClientError(response.status())) {
@@ -182,6 +212,7 @@ public class OnectaConnectionClient {
 
     private Response sendOnce(HttpMethod method, String url, @Nullable String body)
             throws DaikinCommunicationException {
+        requireNotBlocked();
         String token = getToken();
         Request request = httpClient.newRequest(url).method(method)
                 .headers(headers -> headers.put(HttpHeader.AUTHORIZATION, String.format(HTTPHEADER_BEARER, token)))
@@ -193,7 +224,10 @@ public class OnectaConnectionClient {
         try {
             ContentResponse response = request.send();
             logger.trace("Response {}: {}", response.getStatus(), response.getContentAsString());
-            return new Response(response.getStatus(), response.getContentAsString());
+            logger.debug("Remaining requests: {} this minute, {} today",
+                    response.getHeaders().get(HTTPHEADER_REMAINING_MINUTE),
+                    response.getHeaders().get(HTTPHEADER_REMAINING_DAY));
+            return new Response(response.getStatus(), response.getContentAsString(), getRetryAfter(response));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new DaikinCommunicationException("The request to Onecta was interrupted", e);
@@ -203,9 +237,32 @@ public class OnectaConnectionClient {
             // Jetty reports a 401 response without a WWW-Authenticate header as failure
             if (e.getCause() instanceof HttpResponseException responseException
                     && responseException.getResponse().getStatus() == HttpStatus.UNAUTHORIZED_401) {
-                return new Response(HttpStatus.UNAUTHORIZED_401, "");
+                return new Response(HttpStatus.UNAUTHORIZED_401, "", DEFAULT_RETRY_AFTER);
             }
             throw new DaikinCommunicationException("The request to Onecta failed: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Requests before the end of the waiting time would be rejected as well.
+     */
+    private void requireNotBlocked() throws DaikinRateLimitException {
+        Long blockedUntil = this.blockedUntil;
+        if (blockedUntil != null) {
+            long remaining = blockedUntil - nanoTime.getAsLong();
+            if (remaining > 0) {
+                throw new DaikinRateLimitException(Duration.ofNanos(remaining));
+            }
+            this.blockedUntil = null;
+        }
+    }
+
+    private static Duration getRetryAfter(ContentResponse response) {
+        String retryAfter = response.getHeaders().get(HttpHeader.RETRY_AFTER);
+        try {
+            return retryAfter == null ? DEFAULT_RETRY_AFTER : Duration.ofSeconds(Long.parseLong(retryAfter.strip()));
+        } catch (NumberFormatException e) {
+            return DEFAULT_RETRY_AFTER;
         }
     }
 
@@ -328,6 +385,6 @@ public class OnectaConnectionClient {
                 getSetpointLeavingWaterTemperatureCommand(value, operationMode));
     }
 
-    private record Response(int status, String body) {
+    private record Response(int status, String body, Duration retryAfter) {
     }
 }

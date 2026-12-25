@@ -22,6 +22,9 @@ import org.eclipse.jdt.annotation.NonNullByDefault;
 @NonNullByDefault
 public class OnectaAccountConfiguration {
 
+    /** Onecta allows 200 requests per day, which corresponds to one request every 432 seconds. */
+    public static final int MIN_REFRESH_INTERVAL = 450;
+
     /** Seconds between two polls. */
     public int refreshInterval = 600;
 }

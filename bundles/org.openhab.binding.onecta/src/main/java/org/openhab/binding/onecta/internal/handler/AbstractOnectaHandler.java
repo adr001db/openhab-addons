@@ -30,6 +30,7 @@ import org.openhab.binding.onecta.internal.api.OnectaConnectionClient;
 import org.openhab.binding.onecta.internal.config.OnectaUnitConfiguration;
 import org.openhab.binding.onecta.internal.exception.DaikinCommandRejectedException;
 import org.openhab.binding.onecta.internal.exception.DaikinCommunicationException;
+import org.openhab.binding.onecta.internal.exception.DaikinRateLimitException;
 import org.openhab.binding.onecta.internal.service.DataTransportService;
 import org.openhab.binding.onecta.internal.type.TypeHandler;
 import org.openhab.core.i18n.TimeZoneProvider;
@@ -241,7 +242,7 @@ public abstract class AbstractOnectaHandler extends BaseThingHandler {
             if (isCurrent(data) && isBridgeOnline() && data.isConnected()) {
                 updateStatus(ThingStatus.ONLINE);
             }
-        } catch (DaikinCommandRejectedException e) {
+        } catch (DaikinCommandRejectedException | DaikinRateLimitException e) {
             // the connection to the unit is not affected
             logger.warn("Cannot execute the command {} for {}: {}", command, channelUID, e.getMessage());
         } catch (DaikinCommunicationException e) {

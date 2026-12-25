@@ -45,6 +45,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -52,6 +53,7 @@ import org.openhab.binding.onecta.internal.api.dto.units.Unit;
 import org.openhab.binding.onecta.internal.exception.DaikinCommandRejectedException;
 import org.openhab.binding.onecta.internal.exception.DaikinCommunicationException;
 import org.openhab.binding.onecta.internal.exception.DaikinCommunicationForbiddenException;
+import org.openhab.binding.onecta.internal.exception.DaikinRateLimitException;
 import org.openhab.binding.onecta.internal.oauth2.auth.OAuthException;
 import org.openhab.binding.onecta.internal.oauth2.auth.OAuthTokenRefresher;
 import org.openhab.binding.onecta.internal.oauth2.auth.TransientOAuthException;
@@ -271,6 +273,50 @@ public class OnectaConnectionClientTest {
                 client::refreshUnitsData);
 
         assertFalse(exception instanceof DaikinCommandRejectedException);
+    }
+
+    @Test
+    public void noRequestIsSentUntilTheRateLimitAllowsIt() throws Exception {
+        responses.add(new ServerResponse(429, "", "120"));
+        respondWith(200, "[{\"_id\":\"1\"}]");
+
+        assertEquals(2, assertThrows(DaikinRateLimitException.class, client::refreshUnitsData).getRetryAfterMinutes());
+        nanoTime.addAndGet(TimeUnit.SECONDS.toNanos(119));
+        assertThrows(DaikinRateLimitException.class,
+                () -> client.setPowerOnOff("unit", "climateControl", Enums.OnOff.ON));
+        assertEquals(1, requests.size());
+
+        nanoTime.addAndGet(TimeUnit.SECONDS.toNanos(1));
+        client.refreshUnitsData();
+
+        assertEquals(List.of("1"), unitIds(client));
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = { "Wed, 21 Oct 2026 07:28:00 GMT" })
+    public void rateLimitWithoutUsableWaitingTimeBlocksForAMinute(@Nullable String retryAfter) throws Exception {
+        responses.add(new ServerResponse(429, "", retryAfter));
+        respondWith(200, "[]");
+
+        assertThrows(DaikinRateLimitException.class, client::refreshUnitsData);
+        nanoTime.addAndGet(TimeUnit.SECONDS.toNanos(59));
+        assertThrows(DaikinRateLimitException.class, client::refreshUnitsData);
+        nanoTime.addAndGet(TimeUnit.SECONDS.toNanos(1));
+
+        client.refreshUnitsData();
+    }
+
+    @Test
+    public void resetRateLimitAllowsRequestsImmediately() throws Exception {
+        responses.add(new ServerResponse(429, "", "3600"));
+        respondWith(200, "[{\"_id\":\"1\"}]");
+        assertThrows(DaikinRateLimitException.class, client::refreshUnitsData);
+
+        client.resetRateLimit();
+        client.refreshUnitsData();
+
+        assertEquals(List.of("1"), unitIds(client));
     }
 
     @Test

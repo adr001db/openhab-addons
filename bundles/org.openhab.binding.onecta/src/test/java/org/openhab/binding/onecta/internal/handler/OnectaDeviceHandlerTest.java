@@ -32,6 +32,7 @@ import org.mockito.InOrder;
 import org.openhab.binding.onecta.internal.api.Enums;
 import org.openhab.binding.onecta.internal.exception.DaikinCommandRejectedException;
 import org.openhab.binding.onecta.internal.exception.DaikinCommunicationException;
+import org.openhab.binding.onecta.internal.exception.DaikinRateLimitException;
 import org.openhab.core.library.types.DateTimeType;
 import org.openhab.core.library.types.DecimalType;
 import org.openhab.core.library.types.OnOffType;
@@ -752,6 +753,18 @@ public class OnectaDeviceHandlerTest extends AbstractHandlerTest {
         assertEquals(new QuantityType<>("8 kWh"),
                 handler.getCurrentDayConsumption(weekly, Instant.parse("2026-12-21T23:00:00Z")));
         assertEquals(UnDefType.UNDEF, handler.getCurrentDayConsumption(weekly, null));
+    }
+
+    @Test
+    public void exceededRateLimitDoesNotAffectTheStatus() throws Exception {
+        OnectaDeviceHandler handler = createHandlerForUnit(UNIT_VERTICAL_SWING);
+        clearInvocations(callback);
+        doThrow(new DaikinRateLimitException(Duration.ofSeconds(20))).when(connectionClient).setPowerOnOff(any(), any(),
+                any());
+
+        sendCommand(handler, CHANNEL_AC_POWER, OnOffType.ON);
+
+        assertTrue(updatedStatuses().isEmpty(), "the unit is still connected");
     }
 
     @Test
