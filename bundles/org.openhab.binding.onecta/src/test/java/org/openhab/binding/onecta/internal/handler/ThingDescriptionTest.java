@@ -20,6 +20,7 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.BiFunction;
@@ -56,6 +57,7 @@ import com.google.gson.JsonObject;
 public class ThingDescriptionTest extends AbstractHandlerTest {
 
     private static final Path DESCRIPTIONS = Path.of("src/main/resources/OH-INF/thing");
+    private static final Path UPDATE_INSTRUCTIONS = Path.of("src/main/resources/OH-INF/update/instructions.xml");
 
     private static Stream<Arguments> handlers() {
         BiFunction<Thing, TimeZoneProvider, AbstractOnectaHandler> climateControl = OnectaDeviceHandler::new;
@@ -111,6 +113,53 @@ public class ThingDescriptionTest extends AbstractHandlerTest {
         assertEquals(Map.of(), definitions);
     }
 
+    /**
+     * An updated thing has to look like a new one. The types of the consumption channels were replaced, so an outdated
+     * channel would delay each start of the thing.
+     */
+    @ParameterizedTest
+    @MethodSource("handlers")
+    public void updateInstructionsMatchTheThingDescription(String file, ThingTypeUID thingTypeUID) throws Exception {
+        Element description = read(DESCRIPTIONS.resolve(file));
+        Map<String, Element> channels = readChannels(description);
+        Element instructions = Stream.of(elements(read(UPDATE_INSTRUCTIONS), "thing-type"))
+                .filter(thingType -> thingTypeUID.getAsString().equals(thingType.getAttribute("uid"))).findFirst()
+                .orElseThrow();
+
+        String version = Stream.of(elements(description, "property"))
+                .filter(property -> "thingTypeVersion".equals(property.getAttribute("name"))).findFirst().orElseThrow()
+                .getTextContent();
+        Element[] instructionSets = elements(instructions, "instruction-set");
+        assertEquals(version, instructionSets[instructionSets.length - 1].getAttribute("targetVersion"));
+
+        for (Element removed : elements(instructions, "remove-channel")) {
+            assertFalse(channels.containsKey(channelIdOf(removed)), channelIdOf(removed));
+        }
+        Set<String> updatedChannels = new TreeSet<>();
+        for (String instruction : new String[] { "update-channel", "add-channel" }) {
+            for (Element updated : elements(instructions, instruction)) {
+                String channelId = channelIdOf(updated);
+                Element channel = Objects.requireNonNull(channels.get(channelId), channelId);
+                assertEquals(thingTypeUID.getBindingId() + ":" + channel.getAttribute("typeId"),
+                        textOf(updated, "type"), channelId);
+                assertEquals(textOf(channel, "label"), textOf(updated, "label"), channelId);
+                assertEquals(textOf(channel, "description"), textOf(updated, "description"), channelId);
+                assertTrue(updatedChannels.add(channelId), channelId);
+            }
+        }
+        assertTrue(updatedChannels.containsAll(
+                channels.keySet().stream().filter(channelId -> channelId.startsWith("consumption-data-")).toList()));
+    }
+
+    private static String channelIdOf(Element instruction) {
+        return instruction.getAttribute("groupIds") + "#" + instruction.getAttribute("id");
+    }
+
+    private static String textOf(Element parent, String name) {
+        Element[] elements = elements(parent, name);
+        return elements.length == 0 ? "" : elements[0].getTextContent().strip();
+    }
+
     private static Class<?> stateTypeOf(String itemType) {
         return switch (itemType) {
             case "Switch" -> OnOffType.class;
@@ -135,16 +184,25 @@ public class ThingDescriptionTest extends AbstractHandlerTest {
                         elements(channelType, "item-type")[0].getTextContent().strip());
             }
         }
+        Map<String, String> result = new TreeMap<>();
+        readChannels(root).forEach((channelId, channel) -> result.put(channelId,
+                Objects.requireNonNull(itemTypes.get(channel.getAttribute("typeId")))));
+        return result;
+    }
+
+    /**
+     * @return the channels of the groups by their IDs
+     */
+    private static Map<String, Element> readChannels(Element root) {
         Map<String, Element> groupTypes = new HashMap<>();
         for (Element groupType : elements(root, "channel-group-type")) {
             groupTypes.put(groupType.getAttribute("id"), groupType);
         }
-        Map<String, String> result = new TreeMap<>();
+        Map<String, Element> result = new TreeMap<>();
         for (Element group : elements(root, "channel-group")) {
             Element groupType = Objects.requireNonNull(groupTypes.get(group.getAttribute("typeId")));
             for (Element channel : elements(groupType, "channel")) {
-                result.put(group.getAttribute("id") + "#" + channel.getAttribute("id"),
-                        Objects.requireNonNull(itemTypes.get(channel.getAttribute("typeId"))));
+                result.put(group.getAttribute("id") + "#" + channel.getAttribute("id"), channel);
             }
         }
         return result;
