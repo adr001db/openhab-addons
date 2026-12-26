@@ -1,0 +1,33 @@
+/*
+ * Copyright (c) 2010-2026 Contributors to the openHAB project
+ *
+ * See the NOTICE file(s) distributed with this work for additional
+ * information.
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the Eclipse Public License 2.0 which is available at
+ * http://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+package org.openhab.binding.onecta.internal.exception;
+
+import org.eclipse.jdt.annotation.NonNullByDefault;
+
+/**
+ * Signals that the response of Onecta could not be interpreted.
+ *
+ * @author Alexander Drent - Initial contribution
+ */
+@NonNullByDefault
+public class DaikinCommunicationDataException extends DaikinCommunicationException {
+    private static final long serialVersionUID = 1L;
+
+    public DaikinCommunicationDataException(String message) {
+        super(message);
+    }
+
+    public DaikinCommunicationDataException(String message, Throwable cause) {
+        super(message, cause);
+    }
+}

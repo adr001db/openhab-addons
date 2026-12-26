@@ -1,0 +1,996 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<update:update-descriptions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:update="https://openhab.org/schemas/update-description/v1.0.0"
+	xsi:schemaLocation="https://openhab.org/schemas/update-description/v1.0.0 https://openhab.org/schemas/update-description-1.0.0.xsd">
+
+	<thing-type uid="onecta:climate-control">
+		<instruction-set targetVersion="1">
+			<remove-channel id="timestamp" groupIds="basic"/>
+			<update-channel id="energy-cooling-day-0" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Yesterday 00:00</label>
+				<description>The energy usage for cooling yesterday (00:00 - 02:00)</description>
+			</update-channel>
+			<update-channel id="energy-cooling-day-1" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Yesterday 02:00</label>
+				<description>The energy usage for cooling yesterday (02:00 - 04:00)</description>
+			</update-channel>
+			<update-channel id="energy-cooling-day-2" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Yesterday 04:00</label>
+				<description>The energy usage for cooling yesterday (04:00 - 06:00)</description>
+			</update-channel>
+			<update-channel id="energy-cooling-day-3" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Yesterday 06:00</label>
+				<description>The energy usage for cooling yesterday (06:00 - 08:00)</description>
+			</update-channel>
+			<update-channel id="energy-cooling-day-4" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Yesterday 08:00</label>
+				<description>The energy usage for cooling yesterday (08:00 - 10:00)</description>
+			</update-channel>
+			<update-channel id="energy-cooling-day-5" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Yesterday 10:00</label>
+				<description>The energy usage for cooling yesterday (10:00 - 12:00)</description>
+			</update-channel>
+			<update-channel id="energy-cooling-day-6" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Yesterday 12:00</label>
+				<description>The energy usage for cooling yesterday (12:00 - 14:00)</description>
+			</update-channel>
+			<update-channel id="energy-cooling-day-7" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Yesterday 14:00</label>
+				<description>The energy usage for cooling yesterday (14:00 - 16:00)</description>
+			</update-channel>
+			<update-channel id="energy-cooling-day-8" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Yesterday 16:00</label>
+				<description>The energy usage for cooling yesterday (16:00 - 18:00)</description>
+			</update-channel>
+			<update-channel id="energy-cooling-day-9" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Yesterday 18:00</label>
+				<description>The energy usage for cooling yesterday (18:00 - 20:00)</description>
+			</update-channel>
+			<update-channel id="energy-cooling-day-10" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Yesterday 20:00</label>
+				<description>The energy usage for cooling yesterday (20:00 - 22:00)</description>
+			</update-channel>
+			<update-channel id="energy-cooling-day-11" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Yesterday 22:00</label>
+				<description>The energy usage for cooling yesterday (22:00 - 24:00)</description>
+			</update-channel>
+			<update-channel id="energy-cooling-day-12" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Today 00:00</label>
+				<description>The energy usage for cooling today (00:00 - 02:00)</description>
+			</update-channel>
+			<update-channel id="energy-cooling-day-13" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Today 02:00</label>
+				<description>The energy usage for cooling today (02:00 - 04:00)</description>
+			</update-channel>
+			<update-channel id="energy-cooling-day-14" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Today 04:00</label>
+				<description>The energy usage for cooling today (04:00 - 06:00)</description>
+			</update-channel>
+			<update-channel id="energy-cooling-day-15" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Today 06:00</label>
+				<description>The energy usage for cooling today (06:00 - 08:00)</description>
+			</update-channel>
+			<update-channel id="energy-cooling-day-16" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Today 08:00</label>
+				<description>The energy usage for cooling today (08:00 - 10:00)</description>
+			</update-channel>
+			<update-channel id="energy-cooling-day-17" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Today 10:00</label>
+				<description>The energy usage for cooling today (10:00 - 12:00)</description>
+			</update-channel>
+			<update-channel id="energy-cooling-day-18" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Today 12:00</label>
+				<description>The energy usage for cooling today (12:00 - 14:00)</description>
+			</update-channel>
+			<update-channel id="energy-cooling-day-19" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Today 14:00</label>
+				<description>The energy usage for cooling today (14:00 - 16:00)</description>
+			</update-channel>
+			<update-channel id="energy-cooling-day-20" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Today 16:00</label>
+				<description>The energy usage for cooling today (16:00 - 18:00)</description>
+			</update-channel>
+			<update-channel id="energy-cooling-day-21" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Today 18:00</label>
+				<description>The energy usage for cooling today (18:00 - 20:00)</description>
+			</update-channel>
+			<update-channel id="energy-cooling-day-22" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Today 20:00</label>
+				<description>The energy usage for cooling today (20:00 - 22:00)</description>
+			</update-channel>
+			<update-channel id="energy-cooling-day-23" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Today 22:00</label>
+				<description>The energy usage for cooling today (22:00 - 24:00)</description>
+			</update-channel>
+			<update-channel id="energy-cooling-week-0" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Last Week Mon</label>
+				<description>The energy usage for cooling last week Monday</description>
+			</update-channel>
+			<update-channel id="energy-cooling-week-1" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Last Week Tue</label>
+				<description>The energy usage for cooling last week Tuesday</description>
+			</update-channel>
+			<update-channel id="energy-cooling-week-2" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Last Week Wed</label>
+				<description>The energy usage for cooling last week Wednesday</description>
+			</update-channel>
+			<update-channel id="energy-cooling-week-3" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Last Week Thu</label>
+				<description>The energy usage for cooling last week Thursday</description>
+			</update-channel>
+			<update-channel id="energy-cooling-week-4" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Last Week Fri</label>
+				<description>The energy usage for cooling last week Friday</description>
+			</update-channel>
+			<update-channel id="energy-cooling-week-5" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Last Week Sat</label>
+				<description>The energy usage for cooling last week Saturday</description>
+			</update-channel>
+			<update-channel id="energy-cooling-week-6" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Last Week Sun</label>
+				<description>The energy usage for cooling last week Sunday</description>
+			</update-channel>
+			<update-channel id="energy-cooling-week-7" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling This Week Mon</label>
+				<description>The energy usage for cooling current week Monday</description>
+			</update-channel>
+			<update-channel id="energy-cooling-week-8" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling This Week Tue</label>
+				<description>The energy usage for cooling current week Tuesday</description>
+			</update-channel>
+			<update-channel id="energy-cooling-week-9" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling This Week Wed</label>
+				<description>The energy usage for cooling current week Wednesday</description>
+			</update-channel>
+			<update-channel id="energy-cooling-week-10" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling This Week Thu</label>
+				<description>The energy usage for cooling current week Thursday</description>
+			</update-channel>
+			<update-channel id="energy-cooling-week-11" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling This Week Fri</label>
+				<description>The energy usage for cooling current week Friday</description>
+			</update-channel>
+			<update-channel id="energy-cooling-week-12" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling This Week Sat</label>
+				<description>The energy usage for cooling current week Saturday</description>
+			</update-channel>
+			<update-channel id="energy-cooling-week-13" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling This Week Sun</label>
+				<description>The energy usage for cooling current week Sunday</description>
+			</update-channel>
+			<update-channel id="energy-cooling-month-0" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Last Year Jan</label>
+				<description>The energy usage for cooling last year January</description>
+			</update-channel>
+			<update-channel id="energy-cooling-month-1" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Last Year Feb</label>
+				<description>The energy usage for cooling last year February</description>
+			</update-channel>
+			<update-channel id="energy-cooling-month-2" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Last Year Mar</label>
+				<description>The energy usage for cooling last year March</description>
+			</update-channel>
+			<update-channel id="energy-cooling-month-3" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Last Year Apr</label>
+				<description>The energy usage for cooling last year April</description>
+			</update-channel>
+			<update-channel id="energy-cooling-month-4" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Last Year May</label>
+				<description>The energy usage for cooling last year May</description>
+			</update-channel>
+			<update-channel id="energy-cooling-month-5" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Last Year Jun</label>
+				<description>The energy usage for cooling last year June</description>
+			</update-channel>
+			<update-channel id="energy-cooling-month-6" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Last Year Jul</label>
+				<description>The energy usage for cooling last year July</description>
+			</update-channel>
+			<update-channel id="energy-cooling-month-7" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Last Year Aug</label>
+				<description>The energy usage for cooling last year August</description>
+			</update-channel>
+			<update-channel id="energy-cooling-month-8" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Last Year Sep</label>
+				<description>The energy usage for cooling last year September</description>
+			</update-channel>
+			<update-channel id="energy-cooling-month-9" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Last Year Oct</label>
+				<description>The energy usage for cooling last year October</description>
+			</update-channel>
+			<update-channel id="energy-cooling-month-10" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Last Year Nov</label>
+				<description>The energy usage for cooling last year November</description>
+			</update-channel>
+			<update-channel id="energy-cooling-month-11" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling Last Year Dec</label>
+				<description>The energy usage for cooling last year December</description>
+			</update-channel>
+			<update-channel id="energy-cooling-month-12" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling This Year Jan</label>
+				<description>The energy usage for cooling current year January</description>
+			</update-channel>
+			<update-channel id="energy-cooling-month-13" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling This Year Feb</label>
+				<description>The energy usage for cooling current year February</description>
+			</update-channel>
+			<update-channel id="energy-cooling-month-14" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling This Year Mar</label>
+				<description>The energy usage for cooling current year March</description>
+			</update-channel>
+			<update-channel id="energy-cooling-month-15" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling This Year Apr</label>
+				<description>The energy usage for cooling current year April</description>
+			</update-channel>
+			<update-channel id="energy-cooling-month-16" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling This Year May</label>
+				<description>The energy usage for cooling current year May</description>
+			</update-channel>
+			<update-channel id="energy-cooling-month-17" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling This Year Jun</label>
+				<description>The energy usage for cooling current year June</description>
+			</update-channel>
+			<update-channel id="energy-cooling-month-18" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling This Year Jul</label>
+				<description>The energy usage for cooling current year July</description>
+			</update-channel>
+			<update-channel id="energy-cooling-month-19" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling This Year Aug</label>
+				<description>The energy usage for cooling current year August</description>
+			</update-channel>
+			<update-channel id="energy-cooling-month-20" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling This Year Sep</label>
+				<description>The energy usage for cooling current year September</description>
+			</update-channel>
+			<update-channel id="energy-cooling-month-21" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling This Year Oct</label>
+				<description>The energy usage for cooling current year October</description>
+			</update-channel>
+			<update-channel id="energy-cooling-month-22" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling This Year Nov</label>
+				<description>The energy usage for cooling current year November</description>
+			</update-channel>
+			<update-channel id="energy-cooling-month-23" groupIds="consumption-data-cooling">
+				<type>onecta:energy-advanced</type>
+				<label>Cooling This Year Dec</label>
+				<description>The energy usage for cooling current year December</description>
+			</update-channel>
+			<update-channel id="energy-cooling-current-day" groupIds="consumption-data-cooling">
+				<type>onecta:energy</type>
+				<label>Cooling Today</label>
+				<description>The energy usage for cooling current day total</description>
+			</update-channel>
+			<update-channel id="energy-cooling-current-year" groupIds="consumption-data-cooling">
+				<type>onecta:energy</type>
+				<label>Cooling This Year</label>
+				<description>The energy usage for cooling current year total</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-0" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Yesterday 00:00</label>
+				<description>The energy usage for heating yesterday (00:00 - 02:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-1" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Yesterday 02:00</label>
+				<description>The energy usage for heating yesterday (02:00 - 04:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-2" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Yesterday 04:00</label>
+				<description>The energy usage for heating yesterday (04:00 - 06:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-3" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Yesterday 06:00</label>
+				<description>The energy usage for heating yesterday (06:00 - 08:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-4" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Yesterday 08:00</label>
+				<description>The energy usage for heating yesterday (08:00 - 10:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-5" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Yesterday 10:00</label>
+				<description>The energy usage for heating yesterday (10:00 - 12:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-6" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Yesterday 12:00</label>
+				<description>The energy usage for heating yesterday (12:00 - 14:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-7" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Yesterday 14:00</label>
+				<description>The energy usage for heating yesterday (14:00 - 16:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-8" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Yesterday 16:00</label>
+				<description>The energy usage for heating yesterday (16:00 - 18:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-9" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Yesterday 18:00</label>
+				<description>The energy usage for heating yesterday (18:00 - 20:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-10" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Yesterday 20:00</label>
+				<description>The energy usage for heating yesterday (20:00 - 22:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-11" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Yesterday 22:00</label>
+				<description>The energy usage for heating yesterday (22:00 - 24:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-12" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Today 00:00</label>
+				<description>The energy usage for heating today (00:00 - 02:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-13" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Today 02:00</label>
+				<description>The energy usage for heating today (02:00 - 04:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-14" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Today 04:00</label>
+				<description>The energy usage for heating today (04:00 - 06:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-15" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Today 06:00</label>
+				<description>The energy usage for heating today (06:00 - 08:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-16" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Today 08:00</label>
+				<description>The energy usage for heating today (08:00 - 10:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-17" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Today 10:00</label>
+				<description>The energy usage for heating today (10:00 - 12:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-18" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Today 12:00</label>
+				<description>The energy usage for heating today (12:00 - 14:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-19" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Today 14:00</label>
+				<description>The energy usage for heating today (14:00 - 16:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-20" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Today 16:00</label>
+				<description>The energy usage for heating today (16:00 - 18:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-21" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Today 18:00</label>
+				<description>The energy usage for heating today (18:00 - 20:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-22" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Today 20:00</label>
+				<description>The energy usage for heating today (20:00 - 22:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-23" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Today 22:00</label>
+				<description>The energy usage for heating today (22:00 - 24:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-week-0" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Week Mon</label>
+				<description>The energy usage for heating last week Monday</description>
+			</update-channel>
+			<update-channel id="energy-heating-week-1" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Week Tue</label>
+				<description>The energy usage for heating last week Tuesday</description>
+			</update-channel>
+			<update-channel id="energy-heating-week-2" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Week Wed</label>
+				<description>The energy usage for heating last week Wednesday</description>
+			</update-channel>
+			<update-channel id="energy-heating-week-3" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Week Thu</label>
+				<description>The energy usage for heating last week Thursday</description>
+			</update-channel>
+			<update-channel id="energy-heating-week-4" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Week Fri</label>
+				<description>The energy usage for heating last week Friday</description>
+			</update-channel>
+			<update-channel id="energy-heating-week-5" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Week Sat</label>
+				<description>The energy usage for heating last week Saturday</description>
+			</update-channel>
+			<update-channel id="energy-heating-week-6" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Week Sun</label>
+				<description>The energy usage for heating last week Sunday</description>
+			</update-channel>
+			<update-channel id="energy-heating-week-7" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Week Mon</label>
+				<description>The energy usage for heating current week Monday</description>
+			</update-channel>
+			<update-channel id="energy-heating-week-8" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Week Tue</label>
+				<description>The energy usage for heating current week Tuesday</description>
+			</update-channel>
+			<update-channel id="energy-heating-week-9" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Week Wed</label>
+				<description>The energy usage for heating current week Wednesday</description>
+			</update-channel>
+			<update-channel id="energy-heating-week-10" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Week Thu</label>
+				<description>The energy usage for heating current week Thursday</description>
+			</update-channel>
+			<update-channel id="energy-heating-week-11" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Week Fri</label>
+				<description>The energy usage for heating current week Friday</description>
+			</update-channel>
+			<update-channel id="energy-heating-week-12" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Week Sat</label>
+				<description>The energy usage for heating current week Saturday</description>
+			</update-channel>
+			<update-channel id="energy-heating-week-13" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Week Sun</label>
+				<description>The energy usage for heating current week Sunday</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-0" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Year Jan</label>
+				<description>The energy usage for heating last year January</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-1" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Year Feb</label>
+				<description>The energy usage for heating last year February</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-2" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Year Mar</label>
+				<description>The energy usage for heating last year March</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-3" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Year Apr</label>
+				<description>The energy usage for heating last year April</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-4" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Year May</label>
+				<description>The energy usage for heating last year May</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-5" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Year Jun</label>
+				<description>The energy usage for heating last year June</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-6" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Year Jul</label>
+				<description>The energy usage for heating last year July</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-7" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Year Aug</label>
+				<description>The energy usage for heating last year August</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-8" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Year Sep</label>
+				<description>The energy usage for heating last year September</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-9" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Year Oct</label>
+				<description>The energy usage for heating last year October</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-10" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Year Nov</label>
+				<description>The energy usage for heating last year November</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-11" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Year Dec</label>
+				<description>The energy usage for heating last year December</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-12" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Year Jan</label>
+				<description>The energy usage for heating current year January</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-13" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Year Feb</label>
+				<description>The energy usage for heating current year February</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-14" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Year Mar</label>
+				<description>The energy usage for heating current year March</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-15" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Year Apr</label>
+				<description>The energy usage for heating current year April</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-16" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Year May</label>
+				<description>The energy usage for heating current year May</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-17" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Year Jun</label>
+				<description>The energy usage for heating current year June</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-18" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Year Jul</label>
+				<description>The energy usage for heating current year July</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-19" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Year Aug</label>
+				<description>The energy usage for heating current year August</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-20" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Year Sep</label>
+				<description>The energy usage for heating current year September</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-21" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Year Oct</label>
+				<description>The energy usage for heating current year October</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-22" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Year Nov</label>
+				<description>The energy usage for heating current year November</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-23" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Year Dec</label>
+				<description>The energy usage for heating current year December</description>
+			</update-channel>
+			<update-channel id="energy-heating-current-day" groupIds="consumption-data-heating">
+				<type>onecta:energy</type>
+				<label>Heating Today</label>
+				<description>The energy usage for heating current day total</description>
+			</update-channel>
+			<update-channel id="energy-heating-current-year" groupIds="consumption-data-heating">
+				<type>onecta:energy</type>
+				<label>Heating This Year</label>
+				<description>The energy usage for heating current year total</description>
+			</update-channel>
+		</instruction-set>
+	</thing-type>
+
+	<thing-type uid="onecta:domestic-hot-water-tank">
+		<instruction-set targetVersion="1">
+			<update-channel id="energy-heating-day-0" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Yesterday 00:00</label>
+				<description>The energy usage for heating yesterday (00:00 - 02:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-1" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Yesterday 02:00</label>
+				<description>The energy usage for heating yesterday (02:00 - 04:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-2" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Yesterday 04:00</label>
+				<description>The energy usage for heating yesterday (04:00 - 06:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-3" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Yesterday 06:00</label>
+				<description>The energy usage for heating yesterday (06:00 - 08:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-4" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Yesterday 08:00</label>
+				<description>The energy usage for heating yesterday (08:00 - 10:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-5" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Yesterday 10:00</label>
+				<description>The energy usage for heating yesterday (10:00 - 12:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-6" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Yesterday 12:00</label>
+				<description>The energy usage for heating yesterday (12:00 - 14:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-7" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Yesterday 14:00</label>
+				<description>The energy usage for heating yesterday (14:00 - 16:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-8" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Yesterday 16:00</label>
+				<description>The energy usage for heating yesterday (16:00 - 18:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-9" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Yesterday 18:00</label>
+				<description>The energy usage for heating yesterday (18:00 - 20:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-10" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Yesterday 20:00</label>
+				<description>The energy usage for heating yesterday (20:00 - 22:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-11" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Yesterday 22:00</label>
+				<description>The energy usage for heating yesterday (22:00 - 24:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-12" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Today 00:00</label>
+				<description>The energy usage for heating today (00:00 - 02:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-13" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Today 02:00</label>
+				<description>The energy usage for heating today (02:00 - 04:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-14" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Today 04:00</label>
+				<description>The energy usage for heating today (04:00 - 06:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-15" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Today 06:00</label>
+				<description>The energy usage for heating today (06:00 - 08:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-16" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Today 08:00</label>
+				<description>The energy usage for heating today (08:00 - 10:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-17" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Today 10:00</label>
+				<description>The energy usage for heating today (10:00 - 12:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-18" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Today 12:00</label>
+				<description>The energy usage for heating today (12:00 - 14:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-19" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Today 14:00</label>
+				<description>The energy usage for heating today (14:00 - 16:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-20" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Today 16:00</label>
+				<description>The energy usage for heating today (16:00 - 18:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-21" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Today 18:00</label>
+				<description>The energy usage for heating today (18:00 - 20:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-22" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Today 20:00</label>
+				<description>The energy usage for heating today (20:00 - 22:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-day-23" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Today 22:00</label>
+				<description>The energy usage for heating today (22:00 - 24:00)</description>
+			</update-channel>
+			<update-channel id="energy-heating-week-0" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Week Mon</label>
+				<description>The energy usage for heating last week Monday</description>
+			</update-channel>
+			<update-channel id="energy-heating-week-1" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Week Tue</label>
+				<description>The energy usage for heating last week Tuesday</description>
+			</update-channel>
+			<update-channel id="energy-heating-week-2" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Week Wed</label>
+				<description>The energy usage for heating last week Wednesday</description>
+			</update-channel>
+			<update-channel id="energy-heating-week-3" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Week Thu</label>
+				<description>The energy usage for heating last week Thursday</description>
+			</update-channel>
+			<update-channel id="energy-heating-week-4" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Week Fri</label>
+				<description>The energy usage for heating last week Friday</description>
+			</update-channel>
+			<update-channel id="energy-heating-week-5" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Week Sat</label>
+				<description>The energy usage for heating last week Saturday</description>
+			</update-channel>
+			<update-channel id="energy-heating-week-6" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Week Sun</label>
+				<description>The energy usage for heating last week Sunday</description>
+			</update-channel>
+			<update-channel id="energy-heating-week-7" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Week Mon</label>
+				<description>The energy usage for heating current week Monday</description>
+			</update-channel>
+			<update-channel id="energy-heating-week-8" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Week Tue</label>
+				<description>The energy usage for heating current week Tuesday</description>
+			</update-channel>
+			<update-channel id="energy-heating-week-9" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Week Wed</label>
+				<description>The energy usage for heating current week Wednesday</description>
+			</update-channel>
+			<update-channel id="energy-heating-week-10" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Week Thu</label>
+				<description>The energy usage for heating current week Thursday</description>
+			</update-channel>
+			<update-channel id="energy-heating-week-11" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Week Fri</label>
+				<description>The energy usage for heating current week Friday</description>
+			</update-channel>
+			<update-channel id="energy-heating-week-12" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Week Sat</label>
+				<description>The energy usage for heating current week Saturday</description>
+			</update-channel>
+			<update-channel id="energy-heating-week-13" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Week Sun</label>
+				<description>The energy usage for heating current week Sunday</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-0" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Year Jan</label>
+				<description>The energy usage for heating last year January</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-1" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Year Feb</label>
+				<description>The energy usage for heating last year February</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-2" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Year Mar</label>
+				<description>The energy usage for heating last year March</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-3" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Year Apr</label>
+				<description>The energy usage for heating last year April</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-4" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Year May</label>
+				<description>The energy usage for heating last year May</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-5" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Year Jun</label>
+				<description>The energy usage for heating last year June</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-6" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Year Jul</label>
+				<description>The energy usage for heating last year July</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-7" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Year Aug</label>
+				<description>The energy usage for heating last year August</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-8" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Year Sep</label>
+				<description>The energy usage for heating last year September</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-9" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Year Oct</label>
+				<description>The energy usage for heating last year October</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-10" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Year Nov</label>
+				<description>The energy usage for heating last year November</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-11" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating Last Year Dec</label>
+				<description>The energy usage for heating last year December</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-12" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Year Jan</label>
+				<description>The energy usage for heating current year January</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-13" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Year Feb</label>
+				<description>The energy usage for heating current year February</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-14" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Year Mar</label>
+				<description>The energy usage for heating current year March</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-15" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Year Apr</label>
+				<description>The energy usage for heating current year April</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-16" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Year May</label>
+				<description>The energy usage for heating current year May</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-17" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Year Jun</label>
+				<description>The energy usage for heating current year June</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-18" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Year Jul</label>
+				<description>The energy usage for heating current year July</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-19" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Year Aug</label>
+				<description>The energy usage for heating current year August</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-20" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Year Sep</label>
+				<description>The energy usage for heating current year September</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-21" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Year Oct</label>
+				<description>The energy usage for heating current year October</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-22" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Year Nov</label>
+				<description>The energy usage for heating current year November</description>
+			</update-channel>
+			<update-channel id="energy-heating-month-23" groupIds="consumption-data-heating">
+				<type>onecta:energy-advanced</type>
+				<label>Heating This Year Dec</label>
+				<description>The energy usage for heating current year December</description>
+			</update-channel>
+			<update-channel id="energy-heating-current-day" groupIds="consumption-data-heating">
+				<type>onecta:energy</type>
+				<label>Heating Today</label>
+				<description>The energy usage for heating current day total</description>
+			</update-channel>
+			<update-channel id="energy-heating-current-year" groupIds="consumption-data-heating">
+				<type>onecta:energy</type>
+				<label>Heating This Year</label>
+				<description>The energy usage for heating current year total</description>
+			</update-channel>
+		</instruction-set>
+	</thing-type>
+
+	<thing-type uid="onecta:gateway">
+		<instruction-set targetVersion="1">
+			<remove-channel id="firmware-version" groupIds="basic"/>
+			<remove-channel id="is-firmware-update-supported" groupIds="basic"/>
+			<remove-channel id="region-code" groupIds="basic"/>
+			<remove-channel id="serial-number" groupIds="basic"/>
+			<remove-channel id="ssid" groupIds="basic"/>
+			<remove-channel id="timezone" groupIds="basic"/>
+			<remove-channel id="wifi-connection-ssid" groupIds="basic"/>
+			<remove-channel id="wifi-connection-power" groupIds="basic"/>
+			<remove-channel id="model-info" groupIds="basic"/>
+			<remove-channel id="ip-address" groupIds="basic"/>
+			<remove-channel id="mac-address" groupIds="basic"/>
+			<add-channel id="wifi-connection-strength" groupIds="basic">
+				<type>onecta:gw-wifi-connection-strength</type>
+			</add-channel>
+		</instruction-set>
+	</thing-type>
+
+</update:update-descriptions>

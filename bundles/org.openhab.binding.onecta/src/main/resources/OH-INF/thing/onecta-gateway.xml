@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<thing:thing-descriptions bindingId="onecta"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:thing="https://openhab.org/schemas/thing-description/v1.0.0"
+	xsi:schemaLocation="https://openhab.org/schemas/thing-description/v1.0.0 https://openhab.org/schemas/thing-description-1.0.0.xsd">
+
+	<thing-type id="gateway">
+		<supported-bridge-type-refs>
+			<bridge-type-ref id="account"/>
+		</supported-bridge-type-refs>
+
+		<label>Gateway</label>
+		<description>Daikin Onecta Gateway</description>
+		<semantic-equipment-tag>ControlDevice</semantic-equipment-tag>
+		<channel-groups>
+			<channel-group id="basic" typeId="basic-group-gateway"/>
+		</channel-groups>
+
+		<properties>
+			<property name="name"></property>
+			<property name="thingTypeVersion">1</property>
+		</properties>
+
+		<representation-property>unitID</representation-property>
+
+		<config-description>
+			<parameter name="unitID" type="text" required="true">
+				<label>Unit ID</label>
+				<description>ID of the unit in the Onecta cloud</description>
+			</parameter>
+		</config-description>
+	</thing-type>
+
+	<channel-group-type id="basic-group-gateway">
+		<label>Basic</label>
+		<description>Basic data of the gateway</description>
+		<channels>
+			<channel id="daylight-savingtime-enabled" typeId="gw-daylight-savingtime-enabled"/>
+			<channel id="is-in-error-state" typeId="gw-is-in-error-state"/>
+			<channel id="led-enabled" typeId="gw-led-enabled"/>
+			<channel id="wifi-connection-strength" typeId="gw-wifi-connection-strength"/>
+		</channels>
+	</channel-group-type>
+
+	<channel-type id="gw-daylight-savingtime-enabled">
+		<item-type>Switch</item-type>
+		<label>Daylight Saving Time</label>
+		<description>Daylight saving time enabled</description>
+		<tags>
+			<point>Status</point>
+			<property>Info</property>
+		</tags>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="gw-is-in-error-state">
+		<item-type>Switch</item-type>
+		<label>Error State</label>
+		<description>The gateway reports an error</description>
+		<tags>
+			<point>Status</point>
+			<property>Info</property>
+		</tags>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="gw-led-enabled">
+		<item-type>Switch</item-type>
+		<label>LED Enabled</label>
+		<description>The LED of the gateway is switched on</description>
+		<tags>
+			<point>Status</point>
+			<property>Info</property>
+		</tags>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="gw-wifi-connection-strength">
+		<item-type unitHint="dBm">Number:Power</item-type>
+		<label>Wi-Fi Signal Strength</label>
+		<description>Signal strength of the Wi-Fi connection</description>
+		<category>QualityOfService</category>
+		<tags>
+			<point>Measurement</point>
+			<property>SignalStrength</property>
+		</tags>
+		<state readOnly="true" pattern="%.0f %unit%"/>
+	</channel-type>
+
+</thing:thing-descriptions>

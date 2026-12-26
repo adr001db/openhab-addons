@@ -1,0 +1,526 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<thing:thing-descriptions bindingId="onecta"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:thing="https://openhab.org/schemas/thing-description/v1.0.0"
+	xsi:schemaLocation="https://openhab.org/schemas/thing-description/v1.0.0 https://openhab.org/schemas/thing-description-1.0.0.xsd">
+
+	<thing-type id="domestic-hot-water-tank">
+		<supported-bridge-type-refs>
+			<bridge-type-ref id="account"/>
+		</supported-bridge-type-refs>
+
+		<label>Hot Water Tank</label>
+		<description>Domestic hot water tank connected to Daikin Onecta</description>
+		<semantic-equipment-tag>WaterHeater</semantic-equipment-tag>
+
+		<channel-groups>
+			<channel-group id="basic" typeId="basic-group-watertank"/>
+			<channel-group id="consumption-data-heating" typeId="consumption-data-heating-group-watertank"/>
+		</channel-groups>
+
+		<properties>
+			<property name="name"></property>
+			<property name="thingTypeVersion">1</property>
+		</properties>
+
+		<representation-property>unitID</representation-property>
+
+		<config-description>
+			<parameter name="unitID" type="text" required="true">
+				<label>Unit ID</label>
+				<description>ID of the unit in the Onecta cloud</description>
+			</parameter>
+			<parameter name="refreshDelay" type="integer" unit="s" min="5">
+				<label>Refresh Delay</label>
+				<description>Time after a command in which polled data may still contain the former value</description>
+				<default>15</default>
+			</parameter>
+		</config-description>
+	</thing-type>
+
+	<channel-group-type id="basic-group-watertank">
+		<label>Basic</label>
+		<description>Basic data and controls of the hot water tank</description>
+		<channels>
+			<channel id="power" typeId="hwt-power"/>
+			<channel id="error-code" typeId="hwt-error-code"/>
+			<channel id="is-holiday-mode-active" typeId="hwt-is-holiday-mode-active"/>
+			<channel id="is-in-error-state" typeId="hwt-is-in-error-state"/>
+			<channel id="is-in-warning-state" typeId="hwt-is-in-warning-state"/>
+			<channel id="is-in-installer-state" typeId="hwt-is-in-installer-state"/>
+			<channel id="is-in-emergency-state" typeId="hwt-is-in-emergency-state"/>
+			<channel id="powerful-mode" typeId="hwt-powerful-mode"/>
+			<channel id="heatup-mode" typeId="hwt-heatup-mode"/>
+			<channel id="tank-temperature" typeId="hwt-tank-temperature"/>
+			<channel id="operation-mode" typeId="hwt-operation-mode"/>
+			<channel id="setpoint-mode" typeId="hwt-setpoint-mode"/>
+			<channel id="setpoint-temp" typeId="hwt-setpoint-temp"/>
+			<channel id="setpoint-temp-min" typeId="hwt-setpoint-temp-min"/>
+			<channel id="setpoint-temp-max" typeId="hwt-setpoint-temp-max"/>
+			<channel id="setpoint-temp-step" typeId="hwt-setpoint-temp-step"/>
+		</channels>
+	</channel-group-type>
+
+	<channel-type id="hwt-power">
+		<item-type>Switch</item-type>
+		<label>Power</label>
+		<description>Switches the hot water tank on and off</description>
+		<category>Switch</category>
+		<tags>
+			<point>Switch</point>
+			<property>Power</property>
+		</tags>
+	</channel-type>
+
+	<channel-type id="hwt-error-code">
+		<item-type>String</item-type>
+		<label>Error Code</label>
+		<description>Error code</description>
+		<tags>
+			<point>Status</point>
+			<property>Info</property>
+		</tags>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="hwt-is-holiday-mode-active">
+		<item-type>Switch</item-type>
+		<label>Holiday Mode</label>
+		<description>Is holiday mode active</description>
+		<tags>
+			<point>Status</point>
+			<property>Info</property>
+		</tags>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="hwt-is-in-error-state">
+		<item-type>Switch</item-type>
+		<label>Error State</label>
+		<description>Is in error state</description>
+		<tags>
+			<point>Status</point>
+			<property>Info</property>
+		</tags>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="hwt-is-in-installer-state">
+		<item-type>Switch</item-type>
+		<label>Installer State</label>
+		<description>Is in installer state</description>
+		<tags>
+			<point>Status</point>
+			<property>Info</property>
+		</tags>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="hwt-is-in-emergency-state">
+		<item-type>Switch</item-type>
+		<label>Emergency State</label>
+		<description>Is in emergency state</description>
+		<tags>
+			<point>Status</point>
+			<property>Info</property>
+		</tags>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="hwt-is-in-warning-state">
+		<item-type>Switch</item-type>
+		<label>Warning State</label>
+		<description>Is in warning State</description>
+		<tags>
+			<point>Status</point>
+			<property>Info</property>
+		</tags>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="hwt-powerful-mode">
+		<item-type>Switch</item-type>
+		<label>Powerful Mode</label>
+		<description>Powerful mode</description>
+		<tags>
+			<point>Switch</point>
+			<property>Mode</property>
+		</tags>
+	</channel-type>
+
+	<channel-type id="hwt-heatup-mode">
+		<item-type>String</item-type>
+		<label>Heatup Mode</label>
+		<description>Heatup mode</description>
+		<tags>
+			<point>Status</point>
+			<property>Mode</property>
+		</tags>
+		<state readOnly="true">
+			<options>
+				<option value="REHEATONLY">Reheat only</option>
+				<option value="SCHEDULEONLY">Schedule only</option>
+				<option value="REHEATSCHEDULE">Reheat schedule</option>
+				<option value="SCHEDULEDREHEAT">Scheduled reheat</option>
+			</options>
+		</state>
+	</channel-type>
+
+	<channel-type id="hwt-tank-temperature">
+		<item-type unitHint="°C">Number:Temperature</item-type>
+		<label>Tank Temperature</label>
+		<description>Tank temperature</description>
+		<category>Temperature</category>
+		<tags>
+			<point>Measurement</point>
+			<property>Temperature</property>
+		</tags>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="hwt-operation-mode">
+		<item-type>String</item-type>
+		<label>Operation Mode</label>
+		<description>Operation mode</description>
+		<tags>
+			<point>Status</point>
+			<property>Mode</property>
+		</tags>
+		<state readOnly="true">
+			<options>
+				<option value="HEAT">Heating</option>
+				<option value="STANDBY">Standby</option>
+			</options>
+		</state>
+	</channel-type>
+
+	<channel-type id="hwt-setpoint-mode">
+		<item-type>String</item-type>
+		<label>Setpoint Mode</label>
+		<description>Set point mode</description>
+		<tags>
+			<point>Status</point>
+			<property>Mode</property>
+		</tags>
+		<state readOnly="true">
+			<options>
+				<option value="FIXED">Fixed</option>
+				<option value="WEATHERDEPENDENT">Weather dependent</option>
+				<option value="WEATHERDEPENDENTHEATINGFIXEDCOOLING">Weather dependent heating, fixed cooling</option>
+				<option value="WEATHERDEPENDENTCOOLINGFIXEDHEATING">Weather dependent cooling, fixed heating</option>
+			</options>
+		</state>
+	</channel-type>
+
+	<channel-type id="hwt-setpoint-temp">
+		<item-type unitHint="°C">Number:Temperature</item-type>
+		<label>Setpoint</label>
+		<description>Thermostat temperature setpoint</description>
+		<category>Temperature</category>
+		<tags>
+			<point>Setpoint</point>
+			<property>Temperature</property>
+		</tags>
+		<state pattern="%.1f %unit%"/>
+	</channel-type>
+
+	<channel-type id="hwt-setpoint-temp-min">
+		<item-type unitHint="°C">Number:Temperature</item-type>
+		<label>Setpoint Minimum</label>
+		<description>The set point min temperature</description>
+		<category>Temperature</category>
+		<tags>
+			<point>Status</point>
+			<property>Temperature</property>
+		</tags>
+		<state readOnly="true" pattern="%.1f %unit%"/>
+	</channel-type>
+
+	<channel-type id="hwt-setpoint-temp-max">
+		<item-type unitHint="°C">Number:Temperature</item-type>
+		<label>Setpoint Maximum</label>
+		<description>The set point max temperature</description>
+		<category>Temperature</category>
+		<tags>
+			<point>Status</point>
+			<property>Temperature</property>
+		</tags>
+		<state readOnly="true" pattern="%.1f %unit%"/>
+	</channel-type>
+
+	<channel-type id="hwt-setpoint-temp-step">
+		<item-type unitHint="°C">Number:Temperature</item-type>
+		<label>Setpoint Step</label>
+		<description>The setpoint temperature value steps</description>
+		<category>Temperature</category>
+		<tags>
+			<point>Status</point>
+			<property>Temperature</property>
+		</tags>
+		<state readOnly="true" pattern="%.1f %unit%"/>
+	</channel-type>
+
+	<channel-group-type id="consumption-data-heating-group-watertank">
+		<label>Heating Consumption</label>
+		<description>Heating Consumption</description>
+		<channels>
+			<channel id="energy-heating-day-0" typeId="energy-advanced">
+				<label>Heating Yesterday 00:00</label>
+				<description>The energy usage for heating yesterday (00:00 - 02:00)</description>
+			</channel>
+			<channel id="energy-heating-day-1" typeId="energy-advanced">
+				<label>Heating Yesterday 02:00</label>
+				<description>The energy usage for heating yesterday (02:00 - 04:00)</description>
+			</channel>
+			<channel id="energy-heating-day-2" typeId="energy-advanced">
+				<label>Heating Yesterday 04:00</label>
+				<description>The energy usage for heating yesterday (04:00 - 06:00)</description>
+			</channel>
+			<channel id="energy-heating-day-3" typeId="energy-advanced">
+				<label>Heating Yesterday 06:00</label>
+				<description>The energy usage for heating yesterday (06:00 - 08:00)</description>
+			</channel>
+			<channel id="energy-heating-day-4" typeId="energy-advanced">
+				<label>Heating Yesterday 08:00</label>
+				<description>The energy usage for heating yesterday (08:00 - 10:00)</description>
+			</channel>
+			<channel id="energy-heating-day-5" typeId="energy-advanced">
+				<label>Heating Yesterday 10:00</label>
+				<description>The energy usage for heating yesterday (10:00 - 12:00)</description>
+			</channel>
+			<channel id="energy-heating-day-6" typeId="energy-advanced">
+				<label>Heating Yesterday 12:00</label>
+				<description>The energy usage for heating yesterday (12:00 - 14:00)</description>
+			</channel>
+			<channel id="energy-heating-day-7" typeId="energy-advanced">
+				<label>Heating Yesterday 14:00</label>
+				<description>The energy usage for heating yesterday (14:00 - 16:00)</description>
+			</channel>
+			<channel id="energy-heating-day-8" typeId="energy-advanced">
+				<label>Heating Yesterday 16:00</label>
+				<description>The energy usage for heating yesterday (16:00 - 18:00)</description>
+			</channel>
+			<channel id="energy-heating-day-9" typeId="energy-advanced">
+				<label>Heating Yesterday 18:00</label>
+				<description>The energy usage for heating yesterday (18:00 - 20:00)</description>
+			</channel>
+			<channel id="energy-heating-day-10" typeId="energy-advanced">
+				<label>Heating Yesterday 20:00</label>
+				<description>The energy usage for heating yesterday (20:00 - 22:00)</description>
+			</channel>
+			<channel id="energy-heating-day-11" typeId="energy-advanced">
+				<label>Heating Yesterday 22:00</label>
+				<description>The energy usage for heating yesterday (22:00 - 24:00)</description>
+			</channel>
+			<channel id="energy-heating-day-12" typeId="energy-advanced">
+				<label>Heating Today 00:00</label>
+				<description>The energy usage for heating today (00:00 - 02:00)</description>
+			</channel>
+			<channel id="energy-heating-day-13" typeId="energy-advanced">
+				<label>Heating Today 02:00</label>
+				<description>The energy usage for heating today (02:00 - 04:00)</description>
+			</channel>
+			<channel id="energy-heating-day-14" typeId="energy-advanced">
+				<label>Heating Today 04:00</label>
+				<description>The energy usage for heating today (04:00 - 06:00)</description>
+			</channel>
+			<channel id="energy-heating-day-15" typeId="energy-advanced">
+				<label>Heating Today 06:00</label>
+				<description>The energy usage for heating today (06:00 - 08:00)</description>
+			</channel>
+			<channel id="energy-heating-day-16" typeId="energy-advanced">
+				<label>Heating Today 08:00</label>
+				<description>The energy usage for heating today (08:00 - 10:00)</description>
+			</channel>
+			<channel id="energy-heating-day-17" typeId="energy-advanced">
+				<label>Heating Today 10:00</label>
+				<description>The energy usage for heating today (10:00 - 12:00)</description>
+			</channel>
+			<channel id="energy-heating-day-18" typeId="energy-advanced">
+				<label>Heating Today 12:00</label>
+				<description>The energy usage for heating today (12:00 - 14:00)</description>
+			</channel>
+			<channel id="energy-heating-day-19" typeId="energy-advanced">
+				<label>Heating Today 14:00</label>
+				<description>The energy usage for heating today (14:00 - 16:00)</description>
+			</channel>
+			<channel id="energy-heating-day-20" typeId="energy-advanced">
+				<label>Heating Today 16:00</label>
+				<description>The energy usage for heating today (16:00 - 18:00)</description>
+			</channel>
+			<channel id="energy-heating-day-21" typeId="energy-advanced">
+				<label>Heating Today 18:00</label>
+				<description>The energy usage for heating today (18:00 - 20:00)</description>
+			</channel>
+			<channel id="energy-heating-day-22" typeId="energy-advanced">
+				<label>Heating Today 20:00</label>
+				<description>The energy usage for heating today (20:00 - 22:00)</description>
+			</channel>
+			<channel id="energy-heating-day-23" typeId="energy-advanced">
+				<label>Heating Today 22:00</label>
+				<description>The energy usage for heating today (22:00 - 24:00)</description>
+			</channel>
+			<channel id="energy-heating-week-0" typeId="energy-advanced">
+				<label>Heating Last Week Mon</label>
+				<description>The energy usage for heating last week Monday</description>
+			</channel>
+			<channel id="energy-heating-week-1" typeId="energy-advanced">
+				<label>Heating Last Week Tue</label>
+				<description>The energy usage for heating last week Tuesday</description>
+			</channel>
+			<channel id="energy-heating-week-2" typeId="energy-advanced">
+				<label>Heating Last Week Wed</label>
+				<description>The energy usage for heating last week Wednesday</description>
+			</channel>
+			<channel id="energy-heating-week-3" typeId="energy-advanced">
+				<label>Heating Last Week Thu</label>
+				<description>The energy usage for heating last week Thursday</description>
+			</channel>
+			<channel id="energy-heating-week-4" typeId="energy-advanced">
+				<label>Heating Last Week Fri</label>
+				<description>The energy usage for heating last week Friday</description>
+			</channel>
+			<channel id="energy-heating-week-5" typeId="energy-advanced">
+				<label>Heating Last Week Sat</label>
+				<description>The energy usage for heating last week Saturday</description>
+			</channel>
+			<channel id="energy-heating-week-6" typeId="energy-advanced">
+				<label>Heating Last Week Sun</label>
+				<description>The energy usage for heating last week Sunday</description>
+			</channel>
+			<channel id="energy-heating-week-7" typeId="energy-advanced">
+				<label>Heating This Week Mon</label>
+				<description>The energy usage for heating current week Monday</description>
+			</channel>
+			<channel id="energy-heating-week-8" typeId="energy-advanced">
+				<label>Heating This Week Tue</label>
+				<description>The energy usage for heating current week Tuesday</description>
+			</channel>
+			<channel id="energy-heating-week-9" typeId="energy-advanced">
+				<label>Heating This Week Wed</label>
+				<description>The energy usage for heating current week Wednesday</description>
+			</channel>
+			<channel id="energy-heating-week-10" typeId="energy-advanced">
+				<label>Heating This Week Thu</label>
+				<description>The energy usage for heating current week Thursday</description>
+			</channel>
+			<channel id="energy-heating-week-11" typeId="energy-advanced">
+				<label>Heating This Week Fri</label>
+				<description>The energy usage for heating current week Friday</description>
+			</channel>
+			<channel id="energy-heating-week-12" typeId="energy-advanced">
+				<label>Heating This Week Sat</label>
+				<description>The energy usage for heating current week Saturday</description>
+			</channel>
+			<channel id="energy-heating-week-13" typeId="energy-advanced">
+				<label>Heating This Week Sun</label>
+				<description>The energy usage for heating current week Sunday</description>
+			</channel>
+			<channel id="energy-heating-month-0" typeId="energy-advanced">
+				<label>Heating Last Year Jan</label>
+				<description>The energy usage for heating last year January</description>
+			</channel>
+			<channel id="energy-heating-month-1" typeId="energy-advanced">
+				<label>Heating Last Year Feb</label>
+				<description>The energy usage for heating last year February</description>
+			</channel>
+			<channel id="energy-heating-month-2" typeId="energy-advanced">
+				<label>Heating Last Year Mar</label>
+				<description>The energy usage for heating last year March</description>
+			</channel>
+			<channel id="energy-heating-month-3" typeId="energy-advanced">
+				<label>Heating Last Year Apr</label>
+				<description>The energy usage for heating last year April</description>
+			</channel>
+			<channel id="energy-heating-month-4" typeId="energy-advanced">
+				<label>Heating Last Year May</label>
+				<description>The energy usage for heating last year May</description>
+			</channel>
+			<channel id="energy-heating-month-5" typeId="energy-advanced">
+				<label>Heating Last Year Jun</label>
+				<description>The energy usage for heating last year June</description>
+			</channel>
+			<channel id="energy-heating-month-6" typeId="energy-advanced">
+				<label>Heating Last Year Jul</label>
+				<description>The energy usage for heating last year July</description>
+			</channel>
+			<channel id="energy-heating-month-7" typeId="energy-advanced">
+				<label>Heating Last Year Aug</label>
+				<description>The energy usage for heating last year August</description>
+			</channel>
+			<channel id="energy-heating-month-8" typeId="energy-advanced">
+				<label>Heating Last Year Sep</label>
+				<description>The energy usage for heating last year September</description>
+			</channel>
+			<channel id="energy-heating-month-9" typeId="energy-advanced">
+				<label>Heating Last Year Oct</label>
+				<description>The energy usage for heating last year October</description>
+			</channel>
+			<channel id="energy-heating-month-10" typeId="energy-advanced">
+				<label>Heating Last Year Nov</label>
+				<description>The energy usage for heating last year November</description>
+			</channel>
+			<channel id="energy-heating-month-11" typeId="energy-advanced">
+				<label>Heating Last Year Dec</label>
+				<description>The energy usage for heating last year December</description>
+			</channel>
+			<channel id="energy-heating-month-12" typeId="energy-advanced">
+				<label>Heating This Year Jan</label>
+				<description>The energy usage for heating current year January</description>
+			</channel>
+			<channel id="energy-heating-month-13" typeId="energy-advanced">
+				<label>Heating This Year Feb</label>
+				<description>The energy usage for heating current year February</description>
+			</channel>
+			<channel id="energy-heating-month-14" typeId="energy-advanced">
+				<label>Heating This Year Mar</label>
+				<description>The energy usage for heating current year March</description>
+			</channel>
+			<channel id="energy-heating-month-15" typeId="energy-advanced">
+				<label>Heating This Year Apr</label>
+				<description>The energy usage for heating current year April</description>
+			</channel>
+			<channel id="energy-heating-month-16" typeId="energy-advanced">
+				<label>Heating This Year May</label>
+				<description>The energy usage for heating current year May</description>
+			</channel>
+			<channel id="energy-heating-month-17" typeId="energy-advanced">
+				<label>Heating This Year Jun</label>
+				<description>The energy usage for heating current year June</description>
+			</channel>
+			<channel id="energy-heating-month-18" typeId="energy-advanced">
+				<label>Heating This Year Jul</label>
+				<description>The energy usage for heating current year July</description>
+			</channel>
+			<channel id="energy-heating-month-19" typeId="energy-advanced">
+				<label>Heating This Year Aug</label>
+				<description>The energy usage for heating current year August</description>
+			</channel>
+			<channel id="energy-heating-month-20" typeId="energy-advanced">
+				<label>Heating This Year Sep</label>
+				<description>The energy usage for heating current year September</description>
+			</channel>
+			<channel id="energy-heating-month-21" typeId="energy-advanced">
+				<label>Heating This Year Oct</label>
+				<description>The energy usage for heating current year October</description>
+			</channel>
+			<channel id="energy-heating-month-22" typeId="energy-advanced">
+				<label>Heating This Year Nov</label>
+				<description>The energy usage for heating current year November</description>
+			</channel>
+			<channel id="energy-heating-month-23" typeId="energy-advanced">
+				<label>Heating This Year Dec</label>
+				<description>The energy usage for heating current year December</description>
+			</channel>
+			<channel id="energy-heating-current-day" typeId="energy">
+				<label>Heating Today</label>
+				<description>The energy usage for heating current day total</description>
+			</channel>
+			<channel id="energy-heating-current-year" typeId="energy">
+				<label>Heating This Year</label>
+				<description>The energy usage for heating current year total</description>
+			</channel>
+		</channels>
+	</channel-group-type>
+
+</thing:thing-descriptions>
